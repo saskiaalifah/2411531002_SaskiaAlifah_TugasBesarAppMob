@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="playtrack_1002"
+        android:label="PlayTrack 1002"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
