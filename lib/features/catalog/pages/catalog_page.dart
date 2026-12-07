@@ -1,0 +1,230 @@
+import 'package:flutter/material.dart';
+
+import '../../../data/models/game.dart';
+import '../../../shared/widgets/game_card.dart';
+import 'game_detail_page.dart';
+
+/// Katalog menyediakan pencarian teks serta filter genre dan platform.
+class CatalogPage extends StatefulWidget {
+  const CatalogPage({
+    super.key,
+    required this.games,
+    required this.entries,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+    required this.onSave,
+    required this.onRemove,
+  });
+  final List<Game> games;
+  final Map<int, TrackedGame> entries;
+  final bool loading;
+  final Object? error;
+  final VoidCallback onRetry;
+  final Future<void> Function(TrackedGame) onSave;
+  final Future<void> Function(int) onRemove;
+
+  @override
+  State<CatalogPage> createState() => _CatalogPageState();
+}
+
+class _CatalogPageState extends State<CatalogPage> {
+  final _search = TextEditingController();
+  String _genre = 'Semua genre';
+  String _platform = 'Semua platform';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final genres = widget.games.map((g) => g.genre).toSet().toList()..sort();
+    final platforms = widget.games.map((g) => g.platform).toSet().toList()
+      ..sort();
+    final query = _search.text.trim().toLowerCase();
+    final visible = widget.games.where((game) {
+      final matchesSearch =
+          query.isEmpty ||
+          '${game.title} ${game.genre} ${game.publisher}'
+              .toLowerCase()
+              .contains(query);
+      return matchesSearch &&
+          (_genre == 'Semua genre' || game.genre == _genre) &&
+          (_platform == 'Semua platform' || game.platform == _platform);
+    }).toList();
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Katalog game',
+                  style: Theme.of(context).textTheme.headlineMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${widget.games.length} game gratis untuk dijelajahi',
+                  style: const TextStyle(color: Colors.white60),
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    hintText: 'Cari judul, genre, atau publisher',
+                    prefixIcon: Icon(Icons.search_rounded),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _FilterRow(
+                  label: 'Genre',
+                  value: _genre,
+                  values: ['Semua genre', ...genres],
+                  onChanged: (value) => setState(() => _genre = value),
+                ),
+                const SizedBox(height: 8),
+                _FilterRow(
+                  label: 'Platform',
+                  value: _platform,
+                  values: ['Semua platform', ...platforms],
+                  onChanged: (value) => setState(() => _platform = value),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (widget.loading)
+          const SliverFillRemaining(
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (widget.error != null)
+          SliverFillRemaining(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.cloud_off_rounded, size: 48),
+                    const SizedBox(height: 12),
+                    const Text('Koneksi katalog bermasalah'),
+                    const SizedBox(height: 8),
+                    Text(
+                      widget.error.toString(),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white60),
+                    ),
+                    TextButton.icon(
+                      onPressed: widget.onRetry,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Coba lagi'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        else if (visible.isEmpty)
+          const SliverFillRemaining(
+            child: Center(
+              child: Text(
+                'Tidak ada game yang cocok. Ubah kata kunci atau filter.',
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            sliver: SliverGrid.builder(
+              itemCount: visible.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: 226,
+              ),
+              itemBuilder: (context, index) {
+                final game = visible[index];
+                final entry = widget.entries[game.id];
+                return GameCard(
+                  game: game,
+                  entry: entry,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => GameDetailPage(
+                        game: game,
+                        entry: entry,
+                        onSave: widget.onSave,
+                        onRemove: widget.onRemove,
+                      ),
+                    ),
+                  ),
+                  onFavorite: () => widget.onSave(
+                    TrackedGame(
+                      gameId: game.id,
+                      status: entry?.status ?? PlayStatus.wantToPlay,
+                      hours: entry?.hours ?? 0,
+                      rating: entry?.rating ?? 0,
+                      note: entry?.note ?? '',
+                      isFavorite: !(entry?.isFavorite ?? false),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _FilterRow extends StatelessWidget {
+  const _FilterRow({
+    required this.label,
+    required this.value,
+    required this.values,
+    required this.onChanged,
+  });
+  final String label;
+  final String value;
+  final List<String> values;
+  final ValueChanged<String> onChanged;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      SizedBox(
+        width: 64,
+        child: Text(label, style: const TextStyle(color: Colors.white60)),
+      ),
+      Expanded(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: values
+                .map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: ChoiceChip(
+                      label: Text(item),
+                      selected: item == value,
+                      onSelected: (_) => onChanged(item),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+      ),
+    ],
+  );
+}
