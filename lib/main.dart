@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import 'core/theme/app_theme.dart';
 import 'data/models/game.dart';
@@ -9,6 +10,7 @@ import 'data/services/playtrack_database.dart';
 import 'features/catalog/pages/catalog_page.dart';
 import 'features/home/pages/home_page.dart';
 import 'features/library/pages/library_page.dart';
+import 'providers/tracker_provider.dart';
 
 void main() => runApp(const PlayTrackApp());
 
@@ -35,8 +37,8 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
   final _database = PlayTrackDatabase.instance;
   late final _games = GameRepository(GameApiService(), _database);
   late final _tracker = TrackerRepository(_database);
+  late final _trackerProvider = TrackerProvider(_tracker);
   List<Game> _catalog = [];
-  Map<int, TrackedGame> _entries = {};
   bool _loading = true;
   Object? _error;
   int _tab = 0;
@@ -55,12 +57,11 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
     try {
       final results = await Future.wait([
         _games.getGames(refresh: refresh),
-        _tracker.load(),
+        _trackerProvider.load(),
       ]);
       if (!mounted) return;
       setState(() {
         _catalog = results[0] as List<Game>;
-        _entries = results[1] as Map<int, TrackedGame>;
         _loading = false;
       });
     } catch (error) {
@@ -73,66 +74,76 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
   }
 
   Future<void> _saveEntry(TrackedGame entry) async {
-    setState(() => _entries[entry.gameId] = entry);
-    await _tracker.save(_entries);
+    await _trackerProvider.save(entry);
   }
 
   Future<void> _removeEntry(int gameId) async {
-    setState(() => _entries.remove(gameId));
-    await _tracker.remove(gameId);
+    await _trackerProvider.remove(gameId);
+  }
+
+  @override
+  void dispose() {
+    _trackerProvider.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomePage(
-        games: _catalog,
-        entries: _entries,
-        loading: _loading,
-        error: _error,
-        onRetry: () => _load(refresh: true),
-        onOpenCatalog: () => setState(() => _tab = 1),
-        onSave: _saveEntry,
-        onRemove: _removeEntry,
-      ),
-      CatalogPage(
-        games: _catalog,
-        entries: _entries,
-        loading: _loading,
-        error: _error,
-        onRetry: () => _load(refresh: true),
-        onSave: _saveEntry,
-        onRemove: _removeEntry,
-      ),
-      LibraryPage(
-        games: _catalog,
-        entries: _entries,
-        onSave: _saveEntry,
-        onRemove: _removeEntry,
-      ),
-    ];
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: IndexedStack(index: _tab, children: pages),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (index) => setState(() => _tab = index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_rounded),
-            label: 'Beranda',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            label: 'Katalog',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bookmark_border_rounded),
-            label: 'Library',
-          ),
-        ],
+    return ChangeNotifierProvider<TrackerProvider>.value(
+      value: _trackerProvider,
+      child: Consumer<TrackerProvider>(
+        builder: (context, tracker, _) {
+          final entries = tracker.entries;
+          final pages = [
+            HomePage(
+              games: _catalog,
+              loading: _loading,
+              error: _error,
+              onRetry: () => _load(refresh: true),
+              onOpenCatalog: () => setState(() => _tab = 1),
+              onSave: _saveEntry,
+              onRemove: _removeEntry,
+            ),
+            CatalogPage(
+              games: _catalog,
+              entries: entries,
+              loading: _loading,
+              error: _error,
+              onRetry: () => _load(refresh: true),
+              onSave: _saveEntry,
+              onRemove: _removeEntry,
+            ),
+            LibraryPage(
+              games: _catalog,
+              onSave: _saveEntry,
+              onRemove: _removeEntry,
+            ),
+          ];
+          return Scaffold(
+            body: SafeArea(
+              bottom: false,
+              child: IndexedStack(index: _tab, children: pages),
+            ),
+            bottomNavigationBar: NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (index) => setState(() => _tab = index),
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.grid_view_rounded),
+                  label: 'Beranda',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.explore_outlined),
+                  label: 'Katalog',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.bookmark_border_rounded),
+                  label: 'Library',
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

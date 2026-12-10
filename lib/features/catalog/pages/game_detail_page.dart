@@ -65,7 +65,10 @@ class _GameDetailPageState extends State<GameDetailPage> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  GameArtwork(url: game.thumbnail),
+                  Hero(
+                    tag: 'game-art-${game.id}',
+                    child: GameArtwork(url: game.thumbnail),
+                  ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

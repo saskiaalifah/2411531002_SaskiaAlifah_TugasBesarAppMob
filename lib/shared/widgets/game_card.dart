@@ -29,7 +29,10 @@ class GameCard extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                GameArtwork(url: game.thumbnail),
+                Hero(
+                  tag: 'game-art-${game.id}',
+                  child: GameArtwork(url: game.thumbnail),
+                ),
                 if (onFavorite != null)
                   Positioned(
                     right: 8,

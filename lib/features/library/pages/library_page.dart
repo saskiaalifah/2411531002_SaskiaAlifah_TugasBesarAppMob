@@ -1,20 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
 import '../../../shared/widgets/game_card.dart';
 import '../../catalog/pages/game_detail_page.dart';
+import '../../../providers/tracker_provider.dart';
 
 /// Library memfilter koleksi lokal dan menampilkan status permainan pengguna.
 class LibraryPage extends StatefulWidget {
   const LibraryPage({
     super.key,
     required this.games,
-    required this.entries,
     required this.onSave,
     required this.onRemove,
   });
   final List<Game> games;
-  final Map<int, TrackedGame> entries;
   final Future<void> Function(TrackedGame) onSave;
   final Future<void> Function(int) onRemove;
   @override
@@ -41,10 +41,11 @@ class _LibraryPageState extends State<LibraryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final entries = context.watch<TrackerProvider>().entries;
     final byId = {for (final game in widget.games) game.id: game};
     final needle = _search.text.trim().toLowerCase();
     final items =
-        widget.entries.values.where((entry) {
+        entries.values.where((entry) {
           final game = byId[entry.gameId];
           if (game == null) return false;
           final filterMatches = switch (_filter) {
@@ -73,7 +74,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${widget.entries.length} game tersimpan di perangkat ini',
+                  '${entries.length} game tersimpan di perangkat ini',
                   style: const TextStyle(color: Colors.white60),
                 ),
                 const SizedBox(height: 18),
@@ -124,7 +125,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      widget.entries.isEmpty
+                      entries.isEmpty
                           ? 'Library masih kosong'
                           : 'Belum ada game di filter ini',
                       style: const TextStyle(fontWeight: FontWeight.bold),

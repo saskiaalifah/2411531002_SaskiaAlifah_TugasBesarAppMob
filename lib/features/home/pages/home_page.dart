@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
 import '../../catalog/pages/game_detail_page.dart';
 import '../../../shared/widgets/game_card.dart';
+import '../../../providers/tracker_provider.dart';
 
 /// Beranda merangkum progres pribadi dan menampilkan rekomendasi dari katalog.
 class HomePage extends StatelessWidget {
   const HomePage({
     super.key,
     required this.games,
-    required this.entries,
     required this.loading,
     required this.error,
     required this.onRetry,
@@ -18,7 +19,6 @@ class HomePage extends StatelessWidget {
     required this.onRemove,
   });
   final List<Game> games;
-  final Map<int, TrackedGame> entries;
   final bool loading;
   final Object? error;
   final VoidCallback onRetry;
@@ -28,6 +28,7 @@ class HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final entries = context.watch<TrackerProvider>().entries;
     final playing = entries.values
         .where((e) => e.status == PlayStatus.playing)
         .length;
@@ -159,7 +160,7 @@ class HomePage extends StatelessWidget {
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: featured.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
                       itemBuilder: (context, index) {
                         final game = featured[index];
                         return SizedBox(
