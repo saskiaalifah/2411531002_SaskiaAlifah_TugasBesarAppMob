@@ -99,7 +99,10 @@ class _GameDetailPageState extends State<GameDetailPage> {
                 const SizedBox(height: 18),
                 Text(
                   game.description,
-                  style: const TextStyle(height: 1.55, color: Colors.white70),
+                  style: TextStyle(
+                    height: 1.55,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 24),
                 Text(
@@ -164,12 +167,14 @@ class _Tag extends StatelessWidget {
       text,
       style: TextStyle(
         fontSize: 12,
-        color: highlighted ? const Color(0xFFB8F36B) : Colors.white70,
+        color: highlighted
+            ? Theme.of(context).colorScheme.primary
+            : Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
     backgroundColor: highlighted
-        ? const Color(0xFF2C3A1E)
-        : const Color(0xFF252A23),
+        ? Theme.of(context).colorScheme.secondaryContainer
+        : Theme.of(context).colorScheme.surfaceContainerHighest,
     side: BorderSide.none,
     visualDensity: VisualDensity.compact,
   );
@@ -187,7 +192,12 @@ class _Info extends StatelessWidget {
       children: [
         SizedBox(
           width: 118,
-          child: Text(label, style: const TextStyle(color: Colors.white54)),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
         Expanded(
           child: Text(

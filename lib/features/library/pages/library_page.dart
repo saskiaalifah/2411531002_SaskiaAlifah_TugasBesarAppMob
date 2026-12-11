@@ -2,11 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
+import '../../../providers/settings_provider.dart';
 import '../../../shared/widgets/game_card.dart';
 import '../../catalog/pages/game_detail_page.dart';
 import '../../../providers/tracker_provider.dart';
 
-/// Library memfilter koleksi lokal dan menampilkan status permainan pengguna.
+/// Library memfilter koleksi lokal dan mengikuti pilihan list/grid pengguna.
 class LibraryPage extends StatefulWidget {
   const LibraryPage({
     super.key,
@@ -42,6 +43,7 @@ class _LibraryPageState extends State<LibraryPage> {
   @override
   Widget build(BuildContext context) {
     final entries = context.watch<TrackerProvider>().entries;
+    final isGrid = context.watch<SettingsProvider>().isGrid;
     final byId = {for (final game in widget.games) game.id: game};
     final needle = _search.text.trim().toLowerCase();
     final items =
@@ -59,6 +61,38 @@ class _LibraryPageState extends State<LibraryPage> {
           (a, b) => byId[a.gameId]!.title.compareTo(byId[b.gameId]!.title),
         );
 
+    Widget buildEntry(BuildContext itemContext, int index) {
+      final entry = items[index];
+      final game = byId[entry.gameId]!;
+      return GameCard(
+        game: game,
+        entry: entry,
+        isListTile: !isGrid,
+        onTap: () => Navigator.push(
+          itemContext,
+          MaterialPageRoute(
+            builder: (_) => GameDetailPage(
+              game: game,
+              entry: entry,
+              onSave: widget.onSave,
+              onRemove: widget.onRemove,
+            ),
+          ),
+        ),
+        onFavorite: () => widget.onSave(
+          TrackedGame(
+            gameId: entry.gameId,
+            status: entry.status,
+            hours: entry.hours,
+            rating: entry.rating,
+            note: entry.note,
+            isFavorite: !entry.isFavorite,
+          ),
+        ),
+      );
+    }
+
+    final colors = Theme.of(context).colorScheme;
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -75,7 +109,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 const SizedBox(height: 5),
                 Text(
                   '${entries.length} game tersimpan di perangkat ini',
-                  style: const TextStyle(color: Colors.white60),
+                  style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 18),
                 TextField(
@@ -118,10 +152,10 @@ class _LibraryPageState extends State<LibraryPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.bookmark_add_outlined,
                       size: 52,
-                      color: Colors.white38,
+                      color: colors.onSurfaceVariant,
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -131,10 +165,10 @@ class _LibraryPageState extends State<LibraryPage> {
                       style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Tambahkan game dari katalog untuk mulai mencatat progres.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white60),
+                      style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -144,44 +178,25 @@ class _LibraryPageState extends State<LibraryPage> {
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: SliverGrid.builder(
-              itemCount: items.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 226,
-              ),
-              itemBuilder: (context, index) {
-                final entry = items[index];
-                final game = byId[entry.gameId]!;
-                return GameCard(
-                  game: game,
-                  entry: entry,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => GameDetailPage(
-                        game: game,
-                        entry: entry,
-                        onSave: widget.onSave,
-                        onRemove: widget.onRemove,
-                      ),
+            sliver: isGrid
+                ? SliverGrid.builder(
+                    itemCount: items.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 240,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 242,
+                        ),
+                    itemBuilder: buildEntry,
+                  )
+                : SliverList.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: buildEntry(context, index),
                     ),
                   ),
-                  onFavorite: () => widget.onSave(
-                    TrackedGame(
-                      gameId: entry.gameId,
-                      status: entry.status,
-                      hours: entry.hours,
-                      rating: entry.rating,
-                      note: entry.note,
-                      isFavorite: !entry.isFavorite,
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
       ],
     );

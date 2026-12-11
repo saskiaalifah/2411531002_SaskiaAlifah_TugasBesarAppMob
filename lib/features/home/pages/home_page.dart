@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../data/models/game.dart';
 import '../../catalog/pages/game_detail_page.dart';
@@ -50,16 +51,17 @@ class HomePage extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFB8F36B),
+                        color: Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Icon(
-                        Icons.sports_esports_rounded,
-                        color: Color(0xFF17200D),
+                      child: SvgPicture.asset(
+                        'assets/images/playtrack_logo.svg',
+                        width: 30,
+                        height: 30,
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Column(
+                    Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
@@ -71,7 +73,12 @@ class HomePage extends StatelessWidget {
                         ),
                         Text(
                           'Temukan. Mainkan. Catat.',
-                          style: TextStyle(color: Colors.white60, fontSize: 12),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                            fontSize: 12,
+                          ),
                         ),
                       ],
                     ),
@@ -85,8 +92,9 @@ class HomePage extends StatelessWidget {
                 ),
                 Text(
                   'semua progres dalam satu tempat.',
-                  style: Theme.of(context).textTheme.bodyLarge
-                      ?.copyWith(color: Colors.white60),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(height: 22),
                 Container(
@@ -102,7 +110,7 @@ class HomePage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'TRACKER PRIBADI',
                         style: TextStyle(
                           color: Color(0xFFB8F36B),
@@ -136,7 +144,7 @@ class HomePage extends StatelessWidget {
                     ),
                     TextButton(
                       onPressed: onOpenCatalog,
-                      child: const Text('Lihat semua'),
+                      child: Text('Lihat semua'),
                     ),
                   ],
                 ),
@@ -204,9 +212,12 @@ class HomePage extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Simpan game favorit, tandai status bermain, lalu catat jam dan rating versimu sendiri.',
-                  style: TextStyle(color: Colors.white60, height: 1.5),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
                 ),
               ]),
             ),
@@ -228,11 +239,14 @@ class _Stat extends StatelessWidget {
       children: [
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 25),
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 25),
         ),
         Text(
           label,
-          style: const TextStyle(color: Colors.white60, fontSize: 11),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 11,
+          ),
         ),
       ],
     ),
@@ -253,18 +267,23 @@ class _LoadError extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Katalog belum dapat dimuat',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
-        Text(message, style: const TextStyle(color: Colors.white70)),
+        Text(
+          message,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Coba lagi'),
+            label: Text('Coba lagi'),
           ),
         ),
       ],

@@ -1,4 +1,4 @@
-name: playtrack_1002
+﻿name: playtrack_1002
 description: Katalog dan tracker game free-to-play pribadi.
 publish_to: 'none'
 version: 1.0.0+1
@@ -13,6 +13,8 @@ dependencies:
   http: ^1.6.0
   path: ^1.9.1
   provider: ^6.1.5+1
+  shared_preferences: ^2.5.6
+  flutter_svg: ^2.0.17
   sqflite: ^2.4.6
   url_launcher: ^6.3.2
 
@@ -23,3 +25,17 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  assets:
+    - assets/images/
+
+  fonts:
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+
+

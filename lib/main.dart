@@ -10,23 +10,37 @@ import 'data/services/playtrack_database.dart';
 import 'features/catalog/pages/catalog_page.dart';
 import 'features/home/pages/home_page.dart';
 import 'features/library/pages/library_page.dart';
+import 'features/settings/pages/settings_page.dart';
+import 'providers/settings_provider.dart';
 import 'providers/tracker_provider.dart';
 
-void main() => runApp(const PlayTrackApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final settings = SettingsProvider();
+  await settings.load();
+  runApp(
+    ChangeNotifierProvider.value(value: settings, child: const PlayTrackApp()),
+  );
+}
 
 class PlayTrackApp extends StatelessWidget {
   const PlayTrackApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'PlayTrack 1002',
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.dark,
-    home: const PlayTrackShell(),
-  );
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    return MaterialApp(
+      title: 'PlayTrack 1002',
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: settings.themeMode,
+      home: const PlayTrackShell(),
+    );
+  }
 }
 
-/// Shell aplikasi menjaga state katalog dan tracker tetap hidup saat pindah tab.
+/// Shell mempertahankan state katalog dan tracker ketika tab berganti.
 class PlayTrackShell extends StatefulWidget {
   const PlayTrackShell({super.key});
   @override
@@ -73,13 +87,11 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
     }
   }
 
-  Future<void> _saveEntry(TrackedGame entry) async {
-    await _trackerProvider.save(entry);
-  }
+  Future<void> _saveEntry(TrackedGame entry) async =>
+      _trackerProvider.save(entry);
 
-  Future<void> _removeEntry(int gameId) async {
-    await _trackerProvider.remove(gameId);
-  }
+  Future<void> _removeEntry(int gameId) async =>
+      _trackerProvider.remove(gameId);
 
   @override
   void dispose() {
@@ -118,6 +130,7 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
               onSave: _saveEntry,
               onRemove: _removeEntry,
             ),
+            const SettingsPage(),
           ];
           return Scaffold(
             body: SafeArea(
@@ -139,6 +152,10 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
                 NavigationDestination(
                   icon: Icon(Icons.bookmark_border_rounded),
                   label: 'Library',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.settings_outlined),
+                  label: 'Pengaturan',
                 ),
               ],
             ),

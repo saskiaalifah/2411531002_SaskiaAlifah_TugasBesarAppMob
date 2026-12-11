@@ -10,7 +10,7 @@ Future<TrackedGame?> showTrackerEditor(
 }) => showModalBottomSheet<TrackedGame>(
   context: context,
   isScrollControlled: true,
-  backgroundColor: const Color(0xFF1A1F19),
+  backgroundColor: Theme.of(context).colorScheme.surface,
   builder: (_) => _TrackerEditor(game: game, initial: initial),
 );
 
@@ -73,7 +73,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.white24,
+                  color: Theme.of(context).colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(9),
                 ),
               ),
@@ -89,7 +89,9 @@ class _TrackerEditorState extends State<_TrackerEditor> {
               widget.game.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white60),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 18),
             DropdownButtonFormField<PlayStatus>(
@@ -134,9 +136,11 @@ class _TrackerEditorState extends State<_TrackerEditor> {
               },
             ),
             const SizedBox(height: 14),
-            const Text(
+            Text(
               'Rating pribadi',
-              style: TextStyle(color: Colors.white70),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 4),
             Row(
@@ -149,7 +153,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
                     index < _rating
                         ? Icons.star_rounded
                         : Icons.star_outline_rounded,
-                    color: const Color(0xFFB8F36B),
+                    color: Theme.of(context).colorScheme.primary,
                     size: 29,
                   ),
                 ),
@@ -171,7 +175,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
               child: FilledButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.save_outlined),
-                label: const Text('Simpan progres'),
+                label: Text('Simpan progres'),
               ),
             ),
           ],
