@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
+import '../../../providers/settings_provider.dart';
 import '../../../shared/widgets/game_card.dart';
 import 'game_detail_page.dart';
 
-/// Katalog menyediakan pencarian teks serta filter genre dan platform.
+/// Katalog menyediakan pencarian, filter, dan pilihan tampilan list/grid.
 class CatalogPage extends StatefulWidget {
   const CatalogPage({
     super.key,
@@ -41,6 +43,8 @@ class _CatalogPageState extends State<CatalogPage> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final colors = Theme.of(context).colorScheme;
     final genres = widget.games.map((g) => g.genre).toSet().toList()..sort();
     final platforms = widget.games.map((g) => g.platform).toSet().toList()
       ..sort();
@@ -56,6 +60,37 @@ class _CatalogPageState extends State<CatalogPage> {
           (_platform == 'Semua platform' || game.platform == _platform);
     }).toList();
 
+    Widget buildGame(BuildContext itemContext, int index) {
+      final game = visible[index];
+      final entry = widget.entries[game.id];
+      return GameCard(
+        game: game,
+        entry: entry,
+        isListTile: !settings.isGrid,
+        onTap: () => Navigator.push(
+          itemContext,
+          MaterialPageRoute(
+            builder: (_) => GameDetailPage(
+              game: game,
+              entry: entry,
+              onSave: widget.onSave,
+              onRemove: widget.onRemove,
+            ),
+          ),
+        ),
+        onFavorite: () => widget.onSave(
+          TrackedGame(
+            gameId: game.id,
+            status: entry?.status ?? PlayStatus.wantToPlay,
+            hours: entry?.hours ?? 0,
+            rating: entry?.rating ?? 0,
+            note: entry?.note ?? '',
+            isFavorite: !(entry?.isFavorite ?? false),
+          ),
+        ),
+      );
+    }
+
     return CustomScrollView(
       slivers: [
         SliverPadding(
@@ -64,15 +99,34 @@ class _CatalogPageState extends State<CatalogPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Katalog game',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Katalog game',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    IconButton.filledTonal(
+                      tooltip: settings.isGrid
+                          ? 'Ubah ke tampilan list'
+                          : 'Ubah ke tampilan grid',
+                      onPressed: () => context.read<SettingsProvider>().setGrid(
+                        !settings.isGrid,
+                      ),
+                      icon: Icon(
+                        settings.isGrid
+                            ? Icons.view_list_rounded
+                            : Icons.grid_view_rounded,
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 5),
                 Text(
                   '${widget.games.length} game gratis untuk dijelajahi',
-                  style: const TextStyle(color: Colors.white60),
+                  style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 18),
                 TextField(
@@ -121,7 +175,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     Text(
                       widget.error.toString(),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white60),
+                      style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                     TextButton.icon(
                       onPressed: widget.onRetry,
@@ -144,44 +198,25 @@ class _CatalogPageState extends State<CatalogPage> {
         else
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: SliverGrid.builder(
-              itemCount: visible.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 12,
-                mainAxisExtent: 226,
-              ),
-              itemBuilder: (context, index) {
-                final game = visible[index];
-                final entry = widget.entries[game.id];
-                return GameCard(
-                  game: game,
-                  entry: entry,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => GameDetailPage(
-                        game: game,
-                        entry: entry,
-                        onSave: widget.onSave,
-                        onRemove: widget.onRemove,
-                      ),
+            sliver: settings.isGrid
+                ? SliverGrid.builder(
+                    itemCount: visible.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 240,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 242,
+                        ),
+                    itemBuilder: buildGame,
+                  )
+                : SliverList.builder(
+                    itemCount: visible.length,
+                    itemBuilder: (context, index) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: buildGame(context, index),
                     ),
                   ),
-                  onFavorite: () => widget.onSave(
-                    TrackedGame(
-                      gameId: game.id,
-                      status: entry?.status ?? PlayStatus.wantToPlay,
-                      hours: entry?.hours ?? 0,
-                      rating: entry?.rating ?? 0,
-                      note: entry?.note ?? '',
-                      isFavorite: !(entry?.isFavorite ?? false),
-                    ),
-                  ),
-                );
-              },
-            ),
           ),
       ],
     );
@@ -199,12 +234,18 @@ class _FilterRow extends StatelessWidget {
   final String value;
   final List<String> values;
   final ValueChanged<String> onChanged;
+
   @override
   Widget build(BuildContext context) => Row(
     children: [
       SizedBox(
         width: 64,
-        child: Text(label, style: const TextStyle(color: Colors.white60)),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       ),
       Expanded(
         child: SingleChildScrollView(
