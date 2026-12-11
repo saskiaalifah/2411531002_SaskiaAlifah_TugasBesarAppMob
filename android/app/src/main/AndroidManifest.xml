@@ -1,10 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+﻿<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Izin ini dibutuhkan untuk memuat katalog dan sampul dari internet. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="PlayTrack 1002"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/playtrack_launcher_icon">
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -29,3 +29,4 @@
         </intent>
     </queries>
 </manifest>
+
