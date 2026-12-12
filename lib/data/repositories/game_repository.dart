@@ -12,6 +12,9 @@ class GameRepository {
   final GameApiService _api;
   final PlayTrackDatabase _database;
   List<Game>? _sessionCache;
+  bool _servedFromOfflineCache = false;
+
+  bool get servedFromOfflineCache => _servedFromOfflineCache;
 
   Future<List<Game>> getGames({bool refresh = false}) async {
     final cached = _sessionCache;
@@ -30,6 +33,7 @@ class GameRepository {
         await batch.commit(noResult: true);
       });
       _sessionCache = games;
+      _servedFromOfflineCache = false;
       return games;
     } catch (_) {
       // Cache database memungkinkan katalog terbuka saat API tidak tersedia.
@@ -38,6 +42,7 @@ class GameRepository {
         orderBy: 'id',
       );
       if (rows.isEmpty) rethrow;
+      _servedFromOfflineCache = true;
       final cached = rows
           .map(
             (row) => Game.fromJson(

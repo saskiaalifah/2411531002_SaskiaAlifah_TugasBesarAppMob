@@ -54,6 +54,7 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
   late final _trackerProvider = TrackerProvider(_tracker);
   List<Game> _catalog = [];
   bool _loading = true;
+  bool _usingOfflineCache = false;
   Object? _error;
   int _tab = 0;
 
@@ -76,6 +77,7 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
       if (!mounted) return;
       setState(() {
         _catalog = results[0] as List<Game>;
+        _usingOfflineCache = _games.servedFromOfflineCache;
         _loading = false;
       });
     } catch (error) {
@@ -121,6 +123,7 @@ class _PlayTrackShellState extends State<PlayTrackShell> {
               entries: entries,
               loading: _loading,
               error: _error,
+              usingOfflineCache: _usingOfflineCache,
               onRetry: () => _load(refresh: true),
               onSave: _saveEntry,
               onRemove: _removeEntry,

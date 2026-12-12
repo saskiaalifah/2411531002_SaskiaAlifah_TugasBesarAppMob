@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
 import '../../../providers/settings_provider.dart';
+import '../../../providers/tracker_provider.dart';
 import '../../../shared/widgets/game_card.dart';
 import 'game_detail_page.dart';
 
@@ -17,6 +20,7 @@ class CatalogPage extends StatefulWidget {
     required this.onRetry,
     required this.onSave,
     required this.onRemove,
+    this.usingOfflineCache = false,
   });
   final List<Game> games;
   final Map<int, TrackedGame> entries;
@@ -25,6 +29,7 @@ class CatalogPage extends StatefulWidget {
   final VoidCallback onRetry;
   final Future<void> Function(TrackedGame) onSave;
   final Future<void> Function(int) onRemove;
+  final bool usingOfflineCache;
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -34,9 +39,34 @@ class _CatalogPageState extends State<CatalogPage> {
   final _search = TextEditingController();
   String _genre = 'Semua genre';
   String _platform = 'Semua platform';
+  String _query = '';
+  Timer? _searchDebounce;
+  final ScrollController _scrollController = ScrollController();
+  int _visibleCount = 24;
+  int _filteredCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_loadNextPage);
+  }
+
+  void _loadNextPage() {
+    if (!_scrollController.hasClients ||
+        _scrollController.position.extentAfter > 360 ||
+        _visibleCount >= _filteredCount) {
+      return;
+    }
+    setState(
+      () => _visibleCount = (_visibleCount + 24).clamp(0, _filteredCount),
+    );
+  }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scrollController.removeListener(_loadNextPage);
+    _scrollController.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -48,7 +78,7 @@ class _CatalogPageState extends State<CatalogPage> {
     final genres = widget.games.map((g) => g.genre).toSet().toList()..sort();
     final platforms = widget.games.map((g) => g.platform).toSet().toList()
       ..sort();
-    final query = _search.text.trim().toLowerCase();
+    final query = _query.toLowerCase();
     final visible = widget.games.where((game) {
       final matchesSearch =
           query.isEmpty ||
@@ -59,9 +89,11 @@ class _CatalogPageState extends State<CatalogPage> {
           (_genre == 'Semua genre' || game.genre == _genre) &&
           (_platform == 'Semua platform' || game.platform == _platform);
     }).toList();
+    _filteredCount = visible.length;
+    final pageItems = visible.take(_visibleCount).toList();
 
     Widget buildGame(BuildContext itemContext, int index) {
-      final game = visible[index];
+      final game = pageItems[index];
       final entry = widget.entries[game.id];
       return GameCard(
         game: game,
@@ -78,7 +110,7 @@ class _CatalogPageState extends State<CatalogPage> {
             ),
           ),
         ),
-        onFavorite: () => widget.onSave(
+        onFavorite: () => context.read<TrackerProvider>().save(
           TrackedGame(
             gameId: game.id,
             status: entry?.status ?? PlayStatus.wantToPlay,
@@ -92,6 +124,7 @@ class _CatalogPageState extends State<CatalogPage> {
     }
 
     return CustomScrollView(
+      controller: _scrollController,
       slivers: [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
@@ -125,13 +158,25 @@ class _CatalogPageState extends State<CatalogPage> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${widget.games.length} game gratis untuk dijelajahi',
+                  '${visible.length} game cocok · menampilkan ${pageItems.length}',
                   style: TextStyle(color: colors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 18),
                 TextField(
                   controller: _search,
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (value) {
+                    _searchDebounce?.cancel();
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 350),
+                      () {
+                        if (!mounted) return;
+                        setState(() {
+                          _query = value.trim();
+                          _visibleCount = 24;
+                        });
+                      },
+                    );
+                  },
                   textInputAction: TextInputAction.search,
                   decoration: const InputDecoration(
                     hintText: 'Cari judul, genre, atau publisher',
@@ -143,19 +188,41 @@ class _CatalogPageState extends State<CatalogPage> {
                   label: 'Genre',
                   value: _genre,
                   values: ['Semua genre', ...genres],
-                  onChanged: (value) => setState(() => _genre = value),
+                  onChanged: (value) => setState(() {
+                    _genre = value;
+                    _visibleCount = 24;
+                  }),
                 ),
                 const SizedBox(height: 8),
                 _FilterRow(
                   label: 'Platform',
                   value: _platform,
                   values: ['Semua platform', ...platforms],
-                  onChanged: (value) => setState(() => _platform = value),
+                  onChanged: (value) => setState(() {
+                    _platform = value;
+                    _visibleCount = 24;
+                  }),
                 ),
               ],
             ),
           ),
         ),
+        if (widget.usingOfflineCache)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+            sliver: SliverToBoxAdapter(
+              child: Material(
+                color: colors.secondaryContainer,
+                borderRadius: BorderRadius.circular(14),
+                child: const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                    'Offline: menampilkan katalog terakhir yang tersimpan.',
+                  ),
+                ),
+              ),
+            ),
+          ),
         if (widget.loading)
           const SliverFillRemaining(
             child: Center(child: CircularProgressIndicator()),
@@ -200,7 +267,7 @@ class _CatalogPageState extends State<CatalogPage> {
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             sliver: settings.isGrid
                 ? SliverGrid.builder(
-                    itemCount: visible.length,
+                    itemCount: pageItems.length,
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
                           maxCrossAxisExtent: 240,
@@ -211,7 +278,7 @@ class _CatalogPageState extends State<CatalogPage> {
                     itemBuilder: buildGame,
                   )
                 : SliverList.builder(
-                    itemCount: visible.length,
+                    itemCount: pageItems.length,
                     itemBuilder: (context, index) => Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: buildGame(context, index),
