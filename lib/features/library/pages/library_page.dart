@@ -64,29 +64,46 @@ class _LibraryPageState extends State<LibraryPage> {
     Widget buildEntry(BuildContext itemContext, int index) {
       final entry = items[index];
       final game = byId[entry.gameId]!;
-      return GameCard(
-        game: game,
-        entry: entry,
-        isListTile: !isGrid,
-        onTap: () => Navigator.push(
-          itemContext,
-          MaterialPageRoute(
-            builder: (_) => GameDetailPage(
-              game: game,
-              entry: entry,
-              onSave: widget.onSave,
-              onRemove: widget.onRemove,
-            ),
+      return Dismissible(
+        key: ValueKey('tracked-game-${entry.gameId}'),
+        direction: DismissDirection.endToStart,
+        background: Container(
+          alignment: Alignment.centerRight,
+          padding: const EdgeInsets.only(right: 24),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.errorContainer,
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Icon(
+            Icons.delete_outline_rounded,
+            color: Theme.of(context).colorScheme.onErrorContainer,
           ),
         ),
-        onFavorite: () => widget.onSave(
-          TrackedGame(
-            gameId: entry.gameId,
-            status: entry.status,
-            hours: entry.hours,
-            rating: entry.rating,
-            note: entry.note,
-            isFavorite: !entry.isFavorite,
+        onDismissed: (_) async => widget.onRemove(entry.gameId),
+        child: GameCard(
+          game: game,
+          entry: entry,
+          isListTile: !isGrid,
+          onTap: () => Navigator.push(
+            itemContext,
+            MaterialPageRoute(
+              builder: (_) => GameDetailPage(
+                game: game,
+                entry: entry,
+                onSave: widget.onSave,
+                onRemove: widget.onRemove,
+              ),
+            ),
+          ),
+          onFavorite: () => context.read<TrackerProvider>().save(
+            TrackedGame(
+              gameId: entry.gameId,
+              status: entry.status,
+              hours: entry.hours,
+              rating: entry.rating,
+              note: entry.note,
+              isFavorite: !entry.isFavorite,
+            ),
           ),
         ),
       );

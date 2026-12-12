@@ -40,14 +40,20 @@ class GameCard extends StatelessWidget {
                   ? 'Hapus favorit'
                   : 'Tambah favorit',
               onPressed: onFavorite,
-              icon: Icon(
-                entry?.isFavorite == true
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: entry?.isFavorite == true
-                    ? const Color(0xFFFF7D82)
-                    : Colors.white,
-                size: 19,
+              icon: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                transitionBuilder: (child, animation) =>
+                    ScaleTransition(scale: animation, child: child),
+                child: Icon(
+                  key: ValueKey(entry?.isFavorite == true),
+                  entry?.isFavorite == true
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+                  color: entry?.isFavorite == true
+                      ? const Color(0xFFFF7D82)
+                      : Colors.white,
+                  size: 19,
+                ),
               ),
             ),
           ),
