@@ -80,7 +80,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
             ),
             const SizedBox(height: 18),
             Text(
-              widget.initial == null ? 'Tambah ke tracker' : 'Perbarui progres',
+              widget.initial == null ? 'Add to tracker' : 'Update progress',
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -97,7 +97,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
             DropdownButtonFormField<PlayStatus>(
               initialValue: _status,
               decoration: const InputDecoration(
-                labelText: 'Status bermain',
+                labelText: 'Play status',
                 prefixIcon: Icon(Icons.flag_outlined),
               ),
               items: PlayStatus.values
@@ -121,8 +121,8 @@ class _TrackerEditorState extends State<_TrackerEditor> {
                 decimal: true,
               ),
               decoration: const InputDecoration(
-                labelText: 'Jam bermain',
-                suffixText: 'jam',
+                labelText: 'Hours played',
+                suffixText: 'hrs',
                 prefixIcon: Icon(Icons.schedule_rounded),
               ),
               validator: (value) {
@@ -130,14 +130,14 @@ class _TrackerEditorState extends State<_TrackerEditor> {
                   (value ?? '').replaceAll(',', '.'),
                 );
                 if (hours == null || hours < 0 || hours > 99999) {
-                  return 'Masukkan angka jam yang valid';
+                  return 'Enter a valid number of hours.';
                 }
                 return null;
               },
             ),
             const SizedBox(height: 14),
             Text(
-              'Rating pribadi',
+              'Your rating',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
@@ -147,7 +147,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
               children: List.generate(
                 5,
                 (index) => IconButton(
-                  tooltip: 'Beri rating ${index + 1}',
+                  tooltip: 'Rate ${index + 1}',
                   onPressed: () => setState(() => _rating = index + 1),
                   icon: Icon(
                     index < _rating
@@ -165,8 +165,8 @@ class _TrackerEditorState extends State<_TrackerEditor> {
               maxLines: 3,
               maxLength: 300,
               decoration: const InputDecoration(
-                labelText: 'Catatan',
-                hintText: 'Build, misi terakhir, atau kesanmu',
+                labelText: 'Notes',
+                hintText: 'Build, last mission, or your thoughts',
               ),
             ),
             const SizedBox(height: 8),
@@ -175,7 +175,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
               child: FilledButton.icon(
                 onPressed: _save,
                 icon: const Icon(Icons.save_outlined),
-                label: Text('Simpan progres'),
+                label: Text('Save progress'),
               ),
             ),
           ],

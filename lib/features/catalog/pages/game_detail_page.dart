@@ -33,7 +33,14 @@ class _GameDetailPageState extends State<GameDetailPage> {
     );
     if (result == null) return;
     await widget.onSave(result);
-    if (mounted) setState(() => _entry = result);
+    if (!mounted) return;
+    setState(() => _entry = result);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Progress saved.'),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<void> _openGame() async {
@@ -42,7 +49,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
         !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tautan game tidak dapat dibuka.')),
+        const SnackBar(content: Text('Could not open the game website.')),
       );
     }
   }
@@ -50,111 +57,171 @@ class _GameDetailPageState extends State<GameDetailPage> {
   @override
   Widget build(BuildContext context) {
     final game = widget.game;
+    final colors = Theme.of(context).colorScheme;
+    final pageColor = Theme.of(context).scaffoldBackgroundColor;
     return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            pinned: true,
-            expandedHeight: 260,
-            flexibleSpace: FlexibleSpaceBar(
-              title: Text(
-                game.title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      body: ScrollConfiguration(
+        behavior: const _NoStretchScrollBehavior(),
+        child: CustomScrollView(
+          physics: const ClampingScrollPhysics(),
+          slivers: [
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 260,
+              stretch: false,
+              leading: IconButton(
+                tooltip: 'Back',
+                onPressed: () => Navigator.of(context).maybePop(),
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.black.withValues(alpha: 0.58),
+                  foregroundColor: Colors.white,
+                ),
+                icon: const Icon(Icons.arrow_back_rounded),
               ),
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Hero(
-                    tag: 'game-art-${game.id}',
-                    child: GameArtwork(url: game.thumbnail),
+              flexibleSpace: FlexibleSpaceBar(
+                centerTitle: false,
+                titlePadding: const EdgeInsetsDirectional.only(
+                  start: 72,
+                  bottom: 16,
+                ),
+                title: Text(
+                  game.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: colors.onSurface,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
                   ),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.center,
-                        end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, Color(0xDD10130F)],
+                ),
+                background: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Hero(
+                      tag: 'game-art-${game.id}',
+                      child: GameArtwork(url: game.thumbnail),
+                    ),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          stops: const [0, 0.48, 0.78, 1],
+                          colors: [
+                            Colors.transparent,
+                            Colors.transparent,
+                            pageColor.withValues(alpha: 0.72),
+                            pageColor,
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _Tag(game.genre),
-                    _Tag(game.platform),
-                    if (_entry != null)
-                      _Tag(_entry!.status.label, highlighted: true),
                   ],
                 ),
-                const SizedBox(height: 18),
-                Text(
-                  game.description,
-                  style: TextStyle(
-                    height: 1.55,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Informasi game',
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                _Info(label: 'Developer', value: game.developer),
-                _Info(label: 'Publisher', value: game.publisher),
-                _Info(label: 'Tanggal rilis', value: game.releaseDate),
-                _Info(label: 'Platform', value: game.platform),
-                if (_entry != null) ...[
-                  const SizedBox(height: 16),
-                  _Info(
-                    label: 'Waktu bermain',
-                    value: '${_entry!.hours.toStringAsFixed(1)} jam',
-                  ),
-                  _Info(label: 'Rating pribadi', value: '${_entry!.rating}/5'),
-                  if (_entry!.note.isNotEmpty)
-                    _Info(label: 'Catatan', value: _entry!.note),
-                ],
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: _editTracker,
-                  icon: const Icon(Icons.edit_note_rounded),
-                  label: Text(
-                    _entry == null ? 'Tambahkan ke tracker' : 'Ubah progres',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _openGame,
-                  icon: const Icon(Icons.open_in_new_rounded),
-                  label: const Text('Buka halaman game'),
-                ),
-                if (_entry != null)
-                  TextButton.icon(
-                    onPressed: () async {
-                      await widget.onRemove(game.id);
-                      if (mounted) setState(() => _entry = null);
-                    },
-                    icon: const Icon(Icons.delete_outline_rounded),
-                    label: const Text('Hapus dari library'),
-                  ),
-              ]),
+              ),
             ),
-          ),
-        ],
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  Text(
+                    game.title,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontSize: 20,
+                      height: 1.2,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _Tag(game.genre),
+                      _Tag(game.platform),
+                      if (_entry != null)
+                        _Tag(_entry!.status.label, highlighted: true),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    game.description,
+                    style: TextStyle(
+                      height: 1.55,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Game information',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 12),
+                  _Info(label: 'Developer', value: game.developer),
+                  _Info(label: 'Publisher', value: game.publisher),
+                  _Info(label: 'Release date', value: game.releaseDate),
+                  _Info(label: 'Platform', value: game.platform),
+                  if (_entry != null) ...[
+                    const SizedBox(height: 16),
+                    _Info(
+                      label: 'Hours played',
+                      value: '${_entry!.hours.toStringAsFixed(1)} hrs',
+                    ),
+                    _Info(label: 'Your rating', value: '${_entry!.rating}/5'),
+                    if (_entry!.note.isNotEmpty)
+                      _Info(label: 'Notes', value: _entry!.note),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: _editTracker,
+                    icon: const Icon(Icons.edit_note_rounded),
+                    label: Text(
+                      _entry == null ? 'Add to tracker' : 'Update progress',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _openGame,
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: const Text('Open game website'),
+                  ),
+                  if (_entry != null)
+                    TextButton.icon(
+                      onPressed: () async {
+                        await widget.onRemove(game.id);
+                        if (!mounted) return;
+                        setState(() => _entry = null);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Game removed from your Library.'),
+                            behavior: SnackBarBehavior.floating,
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      label: const Text('Remove from Library'),
+                    ),
+                ]),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+/// Menonaktifkan stretch Android agar gambar tidak ikut memanjang saat scroll.
+class _NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }
 
 class _Tag extends StatelessWidget {

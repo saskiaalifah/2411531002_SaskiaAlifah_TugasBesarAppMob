@@ -23,14 +23,18 @@ class PlayTrackApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>();
+    // Katalog grid/list tidak perlu membangun ulang MaterialApp dan gerbang
+    // sesi. Hanya perubahan tema yang memerlukan rebuild aplikasi bagian atas.
+    final themeMode = context.select<SettingsProvider, ThemeMode>(
+      (settings) => settings.themeMode,
+    );
     return MaterialApp(
       title: 'PlayTrack 1002',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: settings.themeMode,
-      home: AuthGate(),
+      themeMode: themeMode,
+      home: const AuthGate(key: ValueKey('playtrack-auth-gate')),
     );
   }
 }
