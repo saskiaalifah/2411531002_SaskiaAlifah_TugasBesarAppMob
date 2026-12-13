@@ -6,6 +6,7 @@ import '../../../providers/settings_provider.dart';
 import '../../../shared/widgets/game_card.dart';
 import '../../catalog/pages/game_detail_page.dart';
 import '../../../providers/tracker_provider.dart';
+import '../../../shared/widgets/playtrack_feedback.dart';
 
 /// Library memfilter koleksi lokal dan mengikuti pilihan list/grid pengguna.
 class LibraryPage extends StatefulWidget {
@@ -23,16 +24,53 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
-  String _filter = 'Semua';
+  String _filter = 'All';
   final _search = TextEditingController();
   static const _filters = [
-    'Semua',
-    'Favorit',
-    'Ingin dimainkan',
-    'Sedang dimainkan',
-    'Selesai',
-    'Ditunda',
+    'All',
+    'Favorites',
+    'Saved',
+    'Want to Play',
+    'Playing',
+    'Completed',
+    'On Hold',
   ];
+
+  /// Memuat ulang catatan lokal sekaligus meminta sinkronisasi ulang ke cloud.
+  Future<void> _refreshLibrary() async {
+    try {
+      await context.read<TrackerProvider>().load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not refresh your Library.')),
+      );
+    }
+  }
+
+  Future<void> _toggleFavorite(TrackedGame entry) async {
+    final adding = !entry.isFavorite;
+    final savedOnly =
+        entry.status == PlayStatus.saved &&
+        entry.hours == 0 &&
+        entry.rating == 0 &&
+        entry.note.isEmpty;
+    if (!adding && savedOnly) {
+      await context.read<TrackerProvider>().remove(entry.gameId);
+    } else {
+      await context.read<TrackerProvider>().save(
+        TrackedGame(
+          gameId: entry.gameId,
+          status: entry.status,
+          hours: entry.hours,
+          rating: entry.rating,
+          note: entry.note,
+          isFavorite: adding,
+        ),
+      );
+    }
+    if (mounted) showFavoriteFeedback(context, added: adding);
+  }
 
   @override
   void dispose() {
@@ -51,8 +89,8 @@ class _LibraryPageState extends State<LibraryPage> {
           final game = byId[entry.gameId];
           if (game == null) return false;
           final filterMatches = switch (_filter) {
-            'Favorit' => entry.isFavorite,
-            'Semua' => true,
+            'Favorites' => entry.isFavorite,
+            'All' => true,
             _ => entry.status.label == _filter,
           };
           return filterMatches &&
@@ -79,7 +117,16 @@ class _LibraryPageState extends State<LibraryPage> {
             color: Theme.of(context).colorScheme.onErrorContainer,
           ),
         ),
-        onDismissed: (_) async => widget.onRemove(entry.gameId),
+        onDismissed: (_) async {
+          await widget.onRemove(entry.gameId);
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Game removed from your Library.'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
         child: GameCard(
           game: game,
           entry: entry,
@@ -95,127 +142,145 @@ class _LibraryPageState extends State<LibraryPage> {
               ),
             ),
           ),
-          onFavorite: () => context.read<TrackerProvider>().save(
-            TrackedGame(
-              gameId: entry.gameId,
-              status: entry.status,
-              hours: entry.hours,
-              rating: entry.rating,
-              note: entry.note,
-              isFavorite: !entry.isFavorite,
-            ),
-          ),
+          onFavorite: () => _toggleFavorite(entry),
         ),
       );
     }
 
     final colors = Theme.of(context).colorScheme;
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Library-ku',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '${entries.length} game tersimpan di perangkat ini',
-                  style: TextStyle(color: colors.onSurfaceVariant),
-                ),
-                const SizedBox(height: 18),
-                TextField(
-                  controller: _search,
-                  onChanged: (_) => setState(() {}),
-                  decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search),
-                    hintText: 'Cari di library',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: _filters
-                        .map(
-                          (filter) => Padding(
-                            padding: const EdgeInsets.only(right: 7),
-                            child: ChoiceChip(
-                              label: Text(filter),
-                              selected: _filter == filter,
-                              onSelected: (_) =>
-                                  setState(() => _filter = filter),
-                            ),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-              ],
-            ),
+    return RefreshIndicator(
+      onRefresh: _refreshLibrary,
+      child: ScrollConfiguration(
+        behavior: const _NoStretchScrollBehavior(),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: ClampingScrollPhysics(),
           ),
-        ),
-        if (items.isEmpty)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+              sliver: SliverToBoxAdapter(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.bookmark_add_outlined,
-                      size: 52,
-                      color: colors.onSurfaceVariant,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'My Library',
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '${entries.length} games in your collection',
+                      style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(height: 18),
+                    TextField(
+                      controller: _search,
+                      onChanged: (_) => setState(() {}),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'Search your Library',
+                      ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      entries.isEmpty
-                          ? 'Library masih kosong'
-                          : 'Belum ada game di filter ini',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Tambahkan game dari katalog untuk mulai mencatat progres.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.onSurfaceVariant),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: _filters
+                            .map(
+                              (filter) => Padding(
+                                padding: const EdgeInsets.only(right: 7),
+                                child: ChoiceChip(
+                                  label: Text(filter),
+                                  selected: _filter == filter,
+                                  onSelected: (_) =>
+                                      setState(() => _filter = filter),
+                                ),
+                              ),
+                            )
+                            .toList(),
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            sliver: isGrid
-                ? SliverGrid.builder(
-                    itemCount: items.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 240,
-                          mainAxisSpacing: 12,
-                          crossAxisSpacing: 12,
-                          mainAxisExtent: 242,
+            if (items.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.bookmark_add_outlined,
+                          size: 52,
+                          color: colors.onSurfaceVariant,
                         ),
-                    itemBuilder: buildEntry,
-                  )
-                : SliverList.builder(
-                    itemCount: items.length,
-                    itemBuilder: (context, index) => Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: buildEntry(context, index),
+                        const SizedBox(height: 12),
+                        Text(
+                          entries.isEmpty
+                              ? 'Your Library is empty'
+                              : 'No games match this filter',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Add games from the Catalog to start tracking your progress.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                      ],
                     ),
                   ),
-          ),
-      ],
+                ),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                sliver: isGrid
+                    ? SliverGrid.builder(
+                        itemCount: items.length,
+                        gridDelegate:
+                            const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 240,
+                              mainAxisSpacing: 12,
+                              crossAxisSpacing: 12,
+                              mainAxisExtent: 242,
+                            ),
+                        itemBuilder: buildEntry,
+                      )
+                    : SliverList.builder(
+                        itemCount: items.length,
+                        itemBuilder: (context, index) => Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: buildEntry(context, index),
+                        ),
+                      ),
+              ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+/// Menghilangkan efek stretch agar gesture tarik terasa konsisten di Android.
+class _NoStretchScrollBehavior extends MaterialScrollBehavior {
+  const _NoStretchScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
 }

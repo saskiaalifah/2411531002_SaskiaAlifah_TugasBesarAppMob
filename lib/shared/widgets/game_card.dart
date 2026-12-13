@@ -32,13 +32,13 @@ class GameCard extends StatelessWidget {
           right: 8,
           top: 8,
           child: Material(
-            color: Colors.black54,
+            color: Colors.black.withValues(alpha: 0.58),
             shape: const CircleBorder(),
             child: IconButton(
               visualDensity: VisualDensity.compact,
               tooltip: entry?.isFavorite == true
-                  ? 'Hapus favorit'
-                  : 'Tambah favorit',
+                  ? 'Remove from Favorites'
+                  : 'Add to Favorites',
               onPressed: onFavorite,
               icon: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
@@ -74,7 +74,7 @@ class GameCard extends StatelessWidget {
       ),
       const SizedBox(height: 5),
       Text(
-        '${game.genre}  Â·  ${game.platform}',
+        '${game.genre} · ${game.platform}',
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall
@@ -97,14 +97,15 @@ class GameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
+    elevation: 0,
     child: InkWell(
       onTap: onTap,
       child: isListTile
           ? SizedBox(
-              height: 132,
+              height: 116,
               child: Row(
                 children: [
-                  SizedBox(width: 124, height: 132, child: _artwork()),
+                  SizedBox(width: 112, height: 116, child: _artwork()),
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -114,16 +115,19 @@ class GameCard extends StatelessWidget {
                       child: _details(context),
                     ),
                   ),
+                  const SizedBox(width: 8),
                 ],
               ),
             )
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _artwork()),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-                  child: _details(context),
+                SizedBox(height: 150, child: _artwork()),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                    child: _details(context),
+                  ),
                 ),
               ],
             ),
