@@ -40,7 +40,7 @@ class Game {
   /// Mengubah satu objek JSON API menjadi objek Dart yang aman dipakai UI.
   factory Game.fromJson(Map<String, dynamic> json) => Game(
     id: json['id'] as int? ?? 0,
-    title: json['title'] as String? ?? 'Game tanpa judul',
+    title: json['title'] as String? ?? 'Untitled game',
     thumbnail: json['thumbnail'] as String? ?? '',
     description: json['short_description'] as String? ?? '',
     gameUrl: json['game_url'] as String? ?? '',
@@ -53,14 +53,15 @@ class Game {
 }
 
 /// Status progres yang disimpan pengguna untuk setiap game.
-enum PlayStatus { wantToPlay, playing, completed, paused }
+enum PlayStatus { saved, wantToPlay, playing, completed, paused }
 
 extension PlayStatusLabel on PlayStatus {
   String get label => switch (this) {
-    PlayStatus.wantToPlay => 'Ingin dimainkan',
-    PlayStatus.playing => 'Sedang dimainkan',
-    PlayStatus.completed => 'Selesai',
-    PlayStatus.paused => 'Ditunda',
+    PlayStatus.saved => 'Saved',
+    PlayStatus.wantToPlay => 'Want to Play',
+    PlayStatus.playing => 'Playing',
+    PlayStatus.completed => 'Completed',
+    PlayStatus.paused => 'On Hold',
   };
 
   static PlayStatus fromName(String? name) => PlayStatus.values.firstWhere(

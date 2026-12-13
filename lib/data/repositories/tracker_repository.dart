@@ -3,7 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../models/game.dart';
 import '../services/playtrack_database.dart';
 
-/// Penyimpanan lokal sederhana untuk wishlist, status, rating, jam, dan catatan.
+/// Local storage for favorites, play status, rating, hours, and notes.
 class TrackerRepository {
   TrackerRepository(this._database, {required this.userId});
 

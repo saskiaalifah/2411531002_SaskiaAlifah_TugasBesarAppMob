@@ -12,9 +12,24 @@ class GameRepository {
   final GameApiService _api;
   final PlayTrackDatabase _database;
   List<Game>? _sessionCache;
+  List<Game>? _popularSessionCache;
   bool _servedFromOfflineCache = false;
 
   bool get servedFromOfflineCache => _servedFromOfflineCache;
+
+  /// Mengambil daftar yang diurutkan popularitas oleh FreeToGame.
+  Future<List<Game>> getPopularGames({bool refresh = false}) async {
+    final cached = _popularSessionCache;
+    if (!refresh && cached != null) return cached;
+    try {
+      final games = await _api.fetchGames(sortBy: 'popularity');
+      _popularSessionCache = games;
+      return games;
+    } catch (_) {
+      // Gunakan katalog lokal agar rekomendasi tetap tampil saat offline.
+      return getGames();
+    }
+  }
 
   Future<List<Game>> getGames({bool refresh = false}) async {
     final cached = _sessionCache;
@@ -55,5 +70,8 @@ class GameRepository {
     }
   }
 
-  void clearSessionCache() => _sessionCache = null;
+  void clearSessionCache() {
+    _sessionCache = null;
+    _popularSessionCache = null;
+  }
 }

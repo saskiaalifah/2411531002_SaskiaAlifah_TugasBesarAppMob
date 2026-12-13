@@ -6,8 +6,7 @@ import '../data/repositories/tracker_repository.dart';
 
 /// State tracker bersama agar halaman yang berbeda melihat koleksi yang sama.
 class TrackerProvider extends ChangeNotifier {
-  TrackerProvider(this._repository, {CloudTrackerRepository? cloudRepository})
-    : _cloudRepository = cloudRepository;
+  TrackerProvider(this._repository, {this._cloudRepository});
 
   final TrackerRepository _repository;
   final CloudTrackerRepository? _cloudRepository;
@@ -41,7 +40,7 @@ class TrackerProvider extends ChangeNotifier {
       // Katalog dan tracker tetap bisa dipakai jika cloud belum terjangkau.
       _entries = localEntries;
       _syncError =
-          'Data masih tersimpan di perangkat; sinkronisasi cloud gagal.';
+          'Your data is saved on this device. Cloud sync is unavailable.';
     }
     notifyListeners();
   }
@@ -69,7 +68,7 @@ class TrackerProvider extends ChangeNotifier {
       _syncError = null;
     } catch (_) {
       _syncError =
-          'Data masih tersimpan di perangkat; sinkronisasi cloud gagal.';
+          'Your data is saved on this device. Cloud sync is unavailable.';
     }
     notifyListeners();
   }

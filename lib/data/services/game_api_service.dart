@@ -13,18 +13,23 @@ class GameApiService {
   );
   final http.Client _client;
 
-  Future<List<Game>> fetchGames() async {
+  Future<List<Game>> fetchGames({String? sortBy}) async {
+    final uri = sortBy == null
+        ? _gamesUri
+        : _gamesUri.replace(queryParameters: {'sort-by': sortBy});
     final response = await _client
-        .get(_gamesUri)
+        .get(uri)
         .timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw GameApiException(
-        'Server katalog merespons ${response.statusCode}.',
+        'The game catalog returned ${response.statusCode}.',
       );
     }
     final decoded = jsonDecode(response.body);
     if (decoded is! List) {
-      throw const GameApiException('Format data katalog tidak sesuai.');
+      throw const GameApiException(
+        'The game catalog returned an invalid response.',
+      );
     }
     return decoded
         .whereType<Map<String, dynamic>>()
