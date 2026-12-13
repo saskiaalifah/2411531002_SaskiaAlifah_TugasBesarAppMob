@@ -1,0 +1,40 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Setiap akun hanya boleh membaca dan mengubah tracker milik UID sendiri.
+    match /users/{userId}/tracked_games/{gameId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function validTracker() {
+        return request.resource.data.keys().hasAll([
+            'gameId', 'status', 'hours', 'rating', 'note', 'isFavorite', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'gameId', 'status', 'hours', 'rating', 'note', 'isFavorite', 'updatedAt'
+          ])
+          && request.resource.data.gameId is int
+          && request.resource.data.gameId > 0
+          && request.resource.data.status in [
+            'wantToPlay', 'playing', 'completed', 'paused'
+          ]
+          && request.resource.data.hours is number
+          && request.resource.data.hours >= 0
+          && request.resource.data.hours <= 100000
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 0
+          && request.resource.data.rating <= 5
+          && request.resource.data.note is string
+          && request.resource.data.note.size() <= 1000
+          && request.resource.data.isFavorite is bool
+          && request.resource.data.updatedAt is timestamp;
+      }
+
+      allow read: if isOwner();
+      allow create, update: if isOwner() && validTracker();
+      allow delete: if isOwner();
+    }
+  }
+}

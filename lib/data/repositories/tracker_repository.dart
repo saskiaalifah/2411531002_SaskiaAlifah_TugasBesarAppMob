@@ -5,11 +5,33 @@ import '../services/playtrack_database.dart';
 
 /// Penyimpanan lokal sederhana untuk wishlist, status, rating, jam, dan catatan.
 class TrackerRepository {
-  TrackerRepository(this._database);
+  TrackerRepository(this._database, {required this.userId});
+
   final PlayTrackDatabase _database;
+  final String userId;
 
   Future<Map<int, TrackedGame>> load() async {
-    final rows = await (await _database.database).query('tracked_games');
+    final db = await _database.database;
+    final rows = await db.transaction((txn) async {
+      final ownEntries = await txn.query(
+        'tracked_games',
+        columns: ['game_id'],
+        where: 'user_id = ?',
+        whereArgs: [userId],
+        limit: 1,
+      );
+      if (ownEntries.isEmpty) {
+        // Catatan dari versi sebelum login hanya diwariskan akun pertama.
+        await txn.update('tracked_games', {
+          'user_id': userId,
+        }, where: "user_id = ''");
+      }
+      return txn.query(
+        'tracked_games',
+        where: 'user_id = ?',
+        whereArgs: [userId],
+      );
+    });
     return {for (final row in rows) row['game_id']! as int: _fromRow(row)};
   }
 
@@ -19,19 +41,23 @@ class TrackerRepository {
       for (final entry in entries.values) {
         await txn.insert(
           'tracked_games',
-          _toRow(entry),
+          _toRow(entry)..['user_id'] = userId,
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
       }
       final ids = entries.keys.toList();
       if (ids.isEmpty) {
-        await txn.delete('tracked_games');
+        await txn.delete(
+          'tracked_games',
+          where: 'user_id = ?',
+          whereArgs: [userId],
+        );
       } else {
         final marks = List.filled(ids.length, '?').join(',');
         await txn.delete(
           'tracked_games',
-          where: 'game_id NOT IN ($marks)',
-          whereArgs: ids,
+          where: 'user_id = ? AND game_id NOT IN ($marks)',
+          whereArgs: [userId, ...ids],
         );
       }
     });
@@ -40,8 +66,8 @@ class TrackerRepository {
   Future<void> remove(int gameId) async {
     await (await _database.database).delete(
       'tracked_games',
-      where: 'game_id = ?',
-      whereArgs: [gameId],
+      where: 'user_id = ? AND game_id = ?',
+      whereArgs: [userId, gameId],
     );
   }
 

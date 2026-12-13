@@ -17,7 +17,7 @@ class PlayTrackDatabase {
     final root = await getDatabasesPath();
     _database = await openDatabase(
       path.join(root, 'playtrack_1002.db'),
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         // JSON katalog disimpan sebagai cache agar detail tetap ada saat offline.
         await db.execute(
@@ -25,15 +25,43 @@ class PlayTrackDatabase {
         );
         await db.execute('''
           CREATE TABLE tracked_games (
-            game_id INTEGER PRIMARY KEY,
+            user_id TEXT NOT NULL,
+            game_id INTEGER NOT NULL,
             status TEXT NOT NULL,
             hours REAL NOT NULL DEFAULT 0,
             rating INTEGER NOT NULL DEFAULT 0,
             note TEXT NOT NULL DEFAULT '',
             is_favorite INTEGER NOT NULL DEFAULT 0,
-            FOREIGN KEY(game_id) REFERENCES games(id) ON DELETE CASCADE
+            PRIMARY KEY (user_id, game_id)
           )
         ''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          // Data lama ditandai kosong dan akan diwariskan oleh akun pertama.
+          await db.execute(
+            'ALTER TABLE tracked_games RENAME TO tracked_games_v1',
+          );
+          await db.execute('''
+            CREATE TABLE tracked_games (
+              user_id TEXT NOT NULL,
+              game_id INTEGER NOT NULL,
+              status TEXT NOT NULL,
+              hours REAL NOT NULL DEFAULT 0,
+              rating INTEGER NOT NULL DEFAULT 0,
+              note TEXT NOT NULL DEFAULT '',
+              is_favorite INTEGER NOT NULL DEFAULT 0,
+              PRIMARY KEY (user_id, game_id)
+            )
+          ''');
+          await db.execute('''
+            INSERT INTO tracked_games
+              (user_id, game_id, status, hours, rating, note, is_favorite)
+            SELECT '', game_id, status, hours, rating, note, is_favorite
+            FROM tracked_games_v1
+          ''');
+          await db.execute('DROP TABLE tracked_games_v1');
+        }
       },
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
     );
