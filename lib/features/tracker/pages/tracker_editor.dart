@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/app_theme.dart';
+
 import '../../../data/models/game.dart';
 
 /// Membuka form progres; nilai yang sama dipakai untuk tambah maupun revisi.
@@ -153,7 +155,7 @@ class _TrackerEditorState extends State<_TrackerEditor> {
                     index < _rating
                         ? Icons.star_rounded
                         : Icons.star_outline_rounded,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: AppTheme.neonPink,
                     size: 29,
                   ),
                 ),

@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../shared/widgets/game_card.dart';
+import '../../../shared/widgets/page_header_card.dart';
+import '../../../shared/widgets/playtrack_feedback.dart';
 import '../../catalog/pages/game_detail_page.dart';
 import '../../../providers/tracker_provider.dart';
-import '../../../shared/widgets/playtrack_feedback.dart';
 
 /// Library memfilter koleksi lokal dan mengikuti pilihan list/grid pengguna.
 class LibraryPage extends StatefulWidget {
@@ -50,12 +54,12 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> _toggleFavorite(TrackedGame entry) async {
     final adding = !entry.isFavorite;
-    final savedOnly =
+    final favoriteOnlyEntry =
         entry.status == PlayStatus.saved &&
         entry.hours == 0 &&
         entry.rating == 0 &&
         entry.note.isEmpty;
-    if (!adding && savedOnly) {
+    if (!adding && favoriteOnlyEntry) {
       await context.read<TrackerProvider>().remove(entry.gameId);
     } else {
       await context.read<TrackerProvider>().save(
@@ -69,7 +73,10 @@ class _LibraryPageState extends State<LibraryPage> {
         ),
       );
     }
-    if (mounted) showFavoriteFeedback(context, added: adding);
+    if (mounted) {
+      final game = widget.games.firstWhere((item) => item.id == entry.gameId);
+      showFavoriteFeedback(context, gameTitle: game.title, added: adding);
+    }
   }
 
   @override
@@ -102,6 +109,7 @@ class _LibraryPageState extends State<LibraryPage> {
     Widget buildEntry(BuildContext itemContext, int index) {
       final entry = items[index];
       final game = byId[entry.gameId]!;
+      final heroTag = 'library-game-art-${game.id}';
       return Dismissible(
         key: ValueKey('tracked-game-${entry.gameId}'),
         direction: DismissDirection.endToStart,
@@ -119,24 +127,28 @@ class _LibraryPageState extends State<LibraryPage> {
         ),
         onDismissed: (_) async {
           await widget.onRemove(entry.gameId);
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Game removed from your Library.'),
-              behavior: SnackBarBehavior.floating,
-            ),
+          if (!context.mounted) return;
+          showPlayTrackFeedback(
+            context,
+            message: '${game.title} removed from your Library.',
+            color: Colors.red.shade700,
+            icon: Icons.delete_outline_rounded,
           );
         },
+        confirmDismiss: (_) =>
+            confirmLibraryRemoval(context, gameTitle: game.title),
         child: GameCard(
           game: game,
           entry: entry,
           isListTile: !isGrid,
+          heroTag: heroTag,
           onTap: () => Navigator.push(
             itemContext,
             MaterialPageRoute(
               builder: (_) => GameDetailPage(
                 game: game,
                 entry: entry,
+                heroTag: heroTag,
                 onSave: widget.onSave,
                 onRemove: widget.onRemove,
               ),
@@ -163,21 +175,11 @@ class _LibraryPageState extends State<LibraryPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'My Library',
-                            style: Theme.of(context).textTheme.headlineMedium
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      '${entries.length} games in your collection',
-                      style: TextStyle(color: colors.onSurfaceVariant),
+                    PageHeaderCard(
+                      eyebrow: 'YOUR COLLECTION',
+                      title: 'My Library',
+                      subtitle: '${entries.length} games in your collection',
+                      icon: Icons.bookmark_rounded,
                     ),
                     const SizedBox(height: 18),
                     TextField(
@@ -197,7 +199,18 @@ class _LibraryPageState extends State<LibraryPage> {
                               (filter) => Padding(
                                 padding: const EdgeInsets.only(right: 7),
                                 child: ChoiceChip(
-                                  label: Text(filter),
+                                  label: Text(
+                                    filter,
+                                    style: TextStyle(
+                                      color: _filter == filter
+                                          ? AppTheme.navy
+                                          : null,
+                                      fontWeight: _filter == filter
+                                          ? FontWeight.w700
+                                          : null,
+                                    ),
+                                  ),
+                                  selectedColor: AppTheme.neonPink,
                                   selected: _filter == filter,
                                   onSelected: (_) =>
                                       setState(() => _filter = filter),
