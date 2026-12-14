@@ -1,11 +1,12 @@
-﻿<vector xmlns:android="http://schemas.android.com/apk/res/android"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="128" android:viewportHeight="128">
-    <path android:fillColor="#F7F9F4" android:pathData="M0,0h128v128h-128z" />
-    <path android:fillColor="#17321C" android:pathData="M36,31h56c10,0 18,7 21,17l9,34c3,12 -10,20 -19,12l-17,-15H42L25,94c-9,8 -22,0 -19,-12l9,-34c3,-10 11,-17 21,-17z" />
-    <path android:fillColor="#78A832" android:pathData="M31,51h7v-7h7v7h7v7h-7v7h-7v-7h-7z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M83,47a5,5 0,1 0,0.1 0z" />
-    <path android:fillColor="#78A832" android:pathData="M98,57a5,5 0,1 0,0.1 0z" />
-    <path android:fillColor="#78A832" android:pathData="M37,103h54v7h-54z" />
-    <path android:fillColor="#17321C" android:strokeColor="#78A832" android:strokeWidth="3" android:pathData="M98,100a6.5,6.5 0,1 0,0.1 0z" />
+    <path android:fillColor="#1A1417" android:pathData="M0,0h128v128h-128z" />
+    <path android:fillColor="#342329" android:pathData="M38,8h52a30,30 0,0 1,30 30v52a30,30 0,0 1,-30 30h-52a30,30 0,0 1,-30 -30v-52a30,30 0,0 1,30 -30z" />
+    <path android:fillColor="#1A1417" android:pathData="M38,11h52a27,27 0,0 1,27 27v52a27,27 0,0 1,-27 27h-52a27,27 0,0 1,-27 -27v-52a27,27 0,0 1,27 -27z" />
+    <path android:fillColor="#FF758F" android:pathData="M58,25h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#36393D" android:pathData="M31,52h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#FFE1E6" android:pathData="M58,52h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#96999E" android:pathData="M85,52h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
+    <path android:fillColor="#5E6166" android:pathData="M58,79h12a6,6 0,0 1,6 6v12a6,6 0,0 1,-6 6h-12a6,6 0,0 1,-6 -6v-12a6,6 0,0 1,6 -6z" />
 </vector>

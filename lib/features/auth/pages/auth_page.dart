@@ -7,7 +7,7 @@ import '../../../data/services/auth_service.dart';
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key, required this.authService});
 
-  final AuthService authService;
+  final AuthOperations authService;
 
   @override
   State<AuthPage> createState() => _AuthPageState();
@@ -65,76 +65,73 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 76,
-                      height: 76,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: colors.primaryContainer,
-                        borderRadius: BorderRadius.circular(24),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: constraints.maxHeight > 48
+                    ? constraints.maxHeight - 48
+                    : 0,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox.square(
+                            dimension: 76,
+                            child: SvgPicture.asset(
+                              'assets/images/playtrack_logo.svg',
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            'playtrack',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(
+                            'Your games. Your progress.',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                      child: SvgPicture.asset(
-                        'assets/images/playtrack_logo.svg',
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'PLAYTRACK',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _isRegistering
-                        ? 'Buat akun untuk mulai menyimpan progres game.'
-                        : 'Masuk untuk melanjutkan tracker game-mu.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 28),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Form(
+                      const SizedBox(height: 38),
+                      Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(
-                              _isRegistering ? 'Daftar akun' : 'Selamat datang',
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(fontWeight: FontWeight.bold),
-                            ),
-                            const SizedBox(height: 18),
                             if (_isRegistering) ...[
                               TextFormField(
                                 controller: _nameController,
                                 textCapitalization: TextCapitalization.words,
                                 autofillHints: const [AutofillHints.name],
-                                decoration: const InputDecoration(
-                                  labelText: 'Nama',
-                                  prefixIcon: Icon(Icons.person_outline),
-                                  border: OutlineInputBorder(),
+                                decoration: InputDecoration(
+                                  labelText: 'Name',
+                                  prefixIcon: const Icon(
+                                    Icons.person_outline_rounded,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
                                 ),
                                 validator: (value) =>
                                     (value ?? '').trim().isEmpty
-                                    ? 'Nama wajib diisi.'
+                                    ? 'Name is required.'
                                     : null,
                               ),
                               const SizedBox(height: 14),
@@ -143,15 +140,19 @@ class _AuthPageState extends State<AuthPage> {
                               controller: _emailController,
                               keyboardType: TextInputType.emailAddress,
                               autofillHints: const [AutofillHints.email],
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 labelText: 'Email',
-                                prefixIcon: Icon(Icons.email_outlined),
-                                border: OutlineInputBorder(),
+                                prefixIcon: const Icon(
+                                  Icons.alternate_email_rounded,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
                               ),
                               validator: (value) {
                                 final email = (value ?? '').trim();
                                 if (email.isEmpty || !email.contains('@')) {
-                                  return 'Masukkan alamat email yang valid.';
+                                  return 'Enter a valid email address.';
                                 }
                                 return null;
                               },
@@ -166,13 +167,17 @@ class _AuthPageState extends State<AuthPage> {
                                     : AutofillHints.password,
                               ],
                               decoration: InputDecoration(
-                                labelText: 'Kata sandi',
-                                prefixIcon: const Icon(Icons.lock_outline),
-                                border: const OutlineInputBorder(),
+                                labelText: 'Password',
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
                                 suffixIcon: IconButton(
                                   tooltip: _obscurePassword
-                                      ? 'Tampilkan kata sandi'
-                                      : 'Sembunyikan kata sandi',
+                                      ? 'Show password'
+                                      : 'Hide password',
                                   onPressed: () => setState(
                                     () => _obscurePassword = !_obscurePassword,
                                   ),
@@ -185,7 +190,7 @@ class _AuthPageState extends State<AuthPage> {
                               ),
                               validator: (value) {
                                 if ((value ?? '').length < 6) {
-                                  return 'Kata sandi minimal 6 karakter.';
+                                  return 'Password must be at least 6 characters.';
                                 }
                                 return null;
                               },
@@ -193,10 +198,10 @@ class _AuthPageState extends State<AuthPage> {
                             if (_errorMessage != null) ...[
                               const SizedBox(height: 14),
                               Container(
-                                padding: const EdgeInsets.all(12),
+                                padding: const EdgeInsets.all(13),
                                 decoration: BoxDecoration(
                                   color: colors.errorContainer,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Text(
                                   _errorMessage!,
@@ -207,21 +212,24 @@ class _AuthPageState extends State<AuthPage> {
                               ),
                             ],
                             const SizedBox(height: 20),
-                            FilledButton(
-                              onPressed: _isSubmitting ? null : _submit,
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 13,
-                                ),
+                            SizedBox(
+                              height: 54,
+                              child: FilledButton(
+                                onPressed: _isSubmitting ? null : _submit,
                                 child: _isSubmitting
                                     ? const SizedBox.square(
-                                        dimension: 20,
+                                        dimension: 21,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
                                         ),
                                       )
                                     : Text(
-                                        _isRegistering ? 'Buat akun' : 'Masuk',
+                                        _isRegistering
+                                            ? 'Create account'
+                                            : 'Sign in to PlayTrack',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                               ),
                             ),
@@ -236,23 +244,17 @@ class _AuthPageState extends State<AuthPage> {
                                     }),
                               child: Text(
                                 _isRegistering
-                                    ? 'Sudah punya akun? Masuk'
-                                    : 'Belum punya akun? Daftar',
+                                    ? 'Already have an account? Sign in'
+                                    : 'New to PlayTrack? Create an account',
+                                textAlign: TextAlign.center,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Akun digunakan untuk menjaga tracker tersimpan pada profilmu.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
