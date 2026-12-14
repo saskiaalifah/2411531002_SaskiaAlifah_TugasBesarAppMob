@@ -1,0 +1,5 @@
+# Salin sebagai android/key.properties, lalu isi dengan data keystore milikmu.
+storePassword=GANTI_DENGAN_PASSWORD_KEYSTORE
+keyPassword=GANTI_DENGAN_PASSWORD_KEY
+keyAlias=playtrack
+storeFile=app/playtrack-upload-key.jks

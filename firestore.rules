@@ -18,7 +18,7 @@ service cloud.firestore {
           && request.resource.data.gameId is int
           && request.resource.data.gameId > 0
           && request.resource.data.status in [
-            'wantToPlay', 'playing', 'completed', 'paused'
+            'saved', 'wantToPlay', 'playing', 'completed', 'paused'
           ]
           && request.resource.data.hours is number
           && request.resource.data.hours >= 0

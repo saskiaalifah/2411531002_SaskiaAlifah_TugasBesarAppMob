@@ -64,10 +64,13 @@ extension PlayStatusLabel on PlayStatus {
     PlayStatus.paused => 'On Hold',
   };
 
-  static PlayStatus fromName(String? name) => PlayStatus.values.firstWhere(
-    (status) => status.name == name,
-    orElse: () => PlayStatus.wantToPlay,
-  );
+  static PlayStatus fromName(String? name) {
+    for (final status in PlayStatus.values) {
+      if (status.name == name) return status;
+    }
+    // Missing or legacy values safely fall back to the neutral Saved status.
+    return PlayStatus.saved;
+  }
 }
 
 /// Catatan pribadi disimpan terpisah dari katalog API.

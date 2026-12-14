@@ -1,15 +1,30 @@
 import 'package:firebase_auth/firebase_auth.dart';
 
+/// Kontrak auth yang bisa diganti fake saat halaman diuji tanpa jaringan.
+abstract interface class AuthOperations {
+  Stream<User?> get authStateChanges;
+  Future<void> register({
+    required String name,
+    required String email,
+    required String password,
+  });
+  Future<void> signIn({required String email, required String password});
+  Future<void> signOut();
+  String messageFor(Object error);
+}
+
 /// Membungkus operasi Firebase Authentication agar UI tidak memanggil SDK langsung.
-class AuthService {
+class AuthService implements AuthOperations {
   AuthService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
 
   final FirebaseAuth _auth;
 
   /// Perubahan login/logout dipakai AuthGate untuk menentukan halaman awal.
+  @override
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
   /// Membuat akun email/password dan menyimpan nama tampilan pengguna.
+  @override
   Future<void> register({
     required String name,
     required String email,
@@ -23,6 +38,7 @@ class AuthService {
   }
 
   /// Masuk memakai akun email/password Firebase.
+  @override
   Future<void> signIn({required String email, required String password}) async {
     await _auth.signInWithEmailAndPassword(
       email: email.trim(),
@@ -31,28 +47,32 @@ class AuthService {
   }
 
   /// Keluar dan biarkan AuthGate kembali menampilkan halaman masuk.
+  @override
   Future<void> signOut() => _auth.signOut();
 
   /// Mengubah kode kesalahan Firebase menjadi arahan yang mudah dimengerti.
+  @override
   String messageFor(Object error) {
     if (error is! FirebaseAuthException) {
-      return 'Terjadi kendala. Periksa koneksi internet lalu coba lagi.';
+      return 'Something went wrong. Check your internet connection and try again.';
     }
 
     return switch (error.code) {
-      'invalid-email' => 'Format email belum benar.',
-      'email-already-in-use' => 'Email ini sudah terdaftar. Coba masuk.',
+      'invalid-email' => 'Enter a valid email address.',
+      'email-already-in-use' =>
+        'This email is already registered. Try signing in.',
       'weak-password' =>
-        'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.',
+        'This password is too weak. Use at least 6 characters.',
       'user-not-found' ||
       'wrong-password' ||
-      'invalid-credential' => 'Email atau kata sandi tidak cocok.',
-      'user-disabled' => 'Akun ini dinonaktifkan.',
-      'too-many-requests' => 'Terlalu banyak percobaan. Coba lagi nanti.',
-      'network-request-failed' => 'Koneksi internet terputus. Coba lagi.',
+      'invalid-credential' => 'The email or password is incorrect.',
+      'user-disabled' => 'This account has been disabled.',
+      'too-many-requests' => 'Too many attempts. Try again later.',
+      'network-request-failed' =>
+        'Connection lost. Check your internet and try again.',
       'operation-not-allowed' =>
-        'Login email/password belum aktif di Firebase Console.',
-      _ => 'Autentikasi gagal (${error.code}). Coba lagi.',
+        'Email/password sign-in is not enabled in Firebase Console.',
+      _ => 'Sign-in failed (${error.code}). Try again.',
     };
   }
 }

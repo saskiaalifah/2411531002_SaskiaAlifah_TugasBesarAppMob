@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../data/models/game.dart';
 import '../data/repositories/cloud_tracker_repository.dart';
@@ -36,11 +37,11 @@ class TrackerProvider extends ChangeNotifier {
           .map((entry) => entry.value);
       await cloud.saveAll(localOnly);
       _syncError = null;
-    } catch (_) {
+    } catch (error, stackTrace) {
       // Katalog dan tracker tetap bisa dipakai jika cloud belum terjangkau.
       _entries = localEntries;
-      _syncError =
-          'Your data is saved on this device. Cloud sync is unavailable.';
+      _syncError = _describeSyncFailure(error);
+      debugPrint('PlayTrack cloud sync failed: $error\n$stackTrace');
     }
     notifyListeners();
   }
@@ -66,10 +67,24 @@ class TrackerProvider extends ChangeNotifier {
     try {
       await operation();
       _syncError = null;
-    } catch (_) {
-      _syncError =
-          'Your data is saved on this device. Cloud sync is unavailable.';
+    } catch (error, stackTrace) {
+      _syncError = _describeSyncFailure(error);
+      debugPrint('PlayTrack cloud sync failed: $error\n$stackTrace');
     }
     notifyListeners();
+  }
+
+  String _describeSyncFailure(Object error) {
+    final reason = switch (error) {
+      FirebaseException(code: 'permission-denied') => 'Firestore denied access. Check that the latest firestore.rules are deployed.',
+      FirebaseException(code: 'unauthenticated') =>
+        'Your Firebase session expired. Sign out and sign in again.',
+      FirebaseException(code: 'unavailable') => 'Firestore is unreachable. Check the emulator internet connection and try again.',
+      FirebaseException(code: 'failed-precondition') =>
+        'Firestore is not ready for this request. Check the database setup.',
+      FirebaseException(:final code) => 'Firebase error: $code.',
+      _ => 'Check the internet connection and Firebase configuration, then try again.',
+    };
+    return 'Your data is saved on this device. $reason';
   }
 }

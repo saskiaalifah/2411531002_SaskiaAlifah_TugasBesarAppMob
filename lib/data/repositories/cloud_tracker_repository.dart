@@ -19,8 +19,9 @@ class CloudTrackerRepository {
     final result = <int, TrackedGame>{};
     for (final document in snapshot.docs) {
       final gameId = int.tryParse(document.id);
-      if (gameId != null)
+      if (gameId != null) {
         result[gameId] = TrackedGame.fromJson(document.data());
+      }
     }
     return result;
   }

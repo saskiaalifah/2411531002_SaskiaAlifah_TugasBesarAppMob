@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "366615299069",
+    "project_id": "playtrack-1002",
+    "storage_bucket": "playtrack-1002.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:366615299069:android:424249de85a907777a4f94",
+        "android_client_info": {
+          "package_name": "dev.appmob.saskia.playtrack_1002"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBGoPY3Wxo9Lt_BM0Son57FXLWn4tLskTA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
