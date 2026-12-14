@@ -1,38 +1,57 @@
 # PlayTrack 1002
 
-PlayTrack adalah aplikasi Android Flutter untuk menelusuri katalog game free-to-play dan mencatat progres bermain pribadi. Proyek ini memakai proyek Flutter `playtrack_1002` yang sudah tersedia; kerangka bawaan dipisah ke folder fitur dan data.
+PlayTrack adalah aplikasi Flutter untuk menjelajahi katalog game free-to-play dan mencatat progres bermain pribadi.
 
 ## Fitur
 
-- Katalog game dari API FreeToGame dengan pencarian judul, genre, publisher, dan filter platform.
-- Detail game: ringkasan, platform, genre, developer, publisher, tanggal rilis, dan tautan halaman game.
-- Library pribadi dengan wishlist, favorit, status, jam bermain, rating bintang, dan catatan.
-- SQLite menyimpan cache katalog dan tracker supaya data tersedia saat koneksi API gagal.
-- UI gelap, kartu grid, indikator loading, penanganan error, refresh tarik layar, dan navigasi bawah.
+- Katalog FreeToGame API dengan pencarian debounce, filter genre/platform, dan pagination.
+- Tampilan grid/list responsif, detail game, Hero, dan tautan ke halaman game.
+- Tracker progres berisi status, jam, rating, favorit, dan catatan.
+- SQLite untuk tracker lokal per akun dan cache katalog saat offline.
+- Firebase Authentication email/password untuk daftar, login, pemulihan sesi, dan logout.
+- Sinkronisasi tracker ke Cloud Firestore per UID.
+- Tema terang sebagai default; tema gelap dan pilihan grid/list tersimpan di SharedPreferences.
+- Logo SVG lokal, ikon launcher Android, dan font Poppins.
 
-## Menjalankan di Android
+## Alur data
 
-1. Pastikan Flutter stable dan Dart 3 tersedia.
-2. Dari folder proyek jalankan `flutter pub get`.
-3. Sambungkan emulator/perangkat Android, lalu jalankan `flutter run`.
+`GameApiService` mengambil JSON dari API. `Game.fromJson` memetakan data ke model. `GameRepository` menyimpan katalog ke SQLite dan memakai cache saat API gagal. `AuthGate` memakai `authStateChanges` untuk menampilkan form masuk atau aplikasi utama. `TrackerProvider` membagikan progres; `TrackerRepository` menyimpan tracker lokal per UID dan `CloudTrackerRepository` menyinkronkan ke `users/{uid}/tracked_games`.
 
-Application ID: `dev.appmob.saskia.playtrack_1002`  
-Label Android: `PlayTrack 1002`
-
-## Peta folder
+## Struktur folder
 
 ```text
 lib/
-├── core/theme/                 # Palet dan tema aplikasi
-├── data/models/                # Model API Game dan progres lokal
-├── data/repositories/          # Sumber data katalog dan tracker
-├── data/services/              # HTTP API dan SQLite
+├── core/theme/                    # Tema terang/gelap
+├── data/models/                   # Model game dan tracker
+├── data/repositories/             # API, SQLite, dan Firestore
+├── data/services/                 # REST API, SQLite, dan Firebase Auth
 ├── features/
-│   ├── catalog/pages/          # Katalog dan detail game
-│   ├── home/pages/             # Dashboard ringkasan progres
-│   ├── library/pages/          # Koleksi lokal pengguna
-│   └── tracker/pages/          # Form progres bermain
-└── shared/widgets/             # Komponen gambar dan kartu game bersama
+│   ├── auth/pages/                # Form masuk dan daftar
+│   ├── auth/widgets/              # Gerbang sesi Firebase
+│   ├── catalog/pages/             # Katalog dan detail
+│   ├── home/pages/                # Beranda
+│   ├── library/pages/              # Tracker pengguna
+│   ├── settings/pages/             # Pengaturan dan akun
+│   └── tracker/pages/              # Form progres
+├── providers/                     # State tracker dan pengaturan
+└── shared/widgets/                # Widget lintas fitur
 ```
 
-Penjelasan arsitektur dan bahan laporan ada di `docs/REPORT_NOTES.md`.
+## Identitas dan menjalankan aplikasi
+
+- Flutter project: `playtrack_1002`
+- Android application ID: `dev.appmob.saskia.playtrack_1002`
+- Android label: `PlayTrack 1002`
+- Firebase project: `playtrack-1002`
+
+```powershell
+flutter pub get
+flutter analyze
+flutter run
+```
+
+Aturan `firestore.rules` sudah di-deploy ke project Firebase. Uji langsung pendaftaran, login/logout, tracker cloud, dan mode offline sebelum demo.
+
+## Pekerjaan yang masih perlu diselesaikan
+
+Uji Firebase dan UI, jalankan tiga test unit/widget serta integration test emulator yang sudah ditulis, buat keystore release pribadi, uji pemasangan APK mandiri, dan lengkapi bukti screenshot laporan. Lihat `docs/REPORT_NOTES.md` untuk status rubrik. Jangan anggap proyek final sebelum seluruhnya diverifikasi.

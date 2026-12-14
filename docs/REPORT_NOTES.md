@@ -1,150 +1,82 @@
-# Bahan Laporan Proyek Akhir: PlayTrack
+# Bahan Laporan PlayTrack
 
-Catatan kerja untuk disalin dan disesuaikan ke format laporan kampus. PDF panduan tugas tetap menjadi acuan akhir. Bagian ini merangkum implementasi dan permintaan proyek yang sudah teridentifikasi.
+## Status implementasi
 
-## 1. Identitas proyek
+PlayTrack 1002 memakai katalog FreeToGame, pencarian/filter/pagination, detail game, tracker lokal SQLite, cache katalog offline, pengaturan tema/grid-list, animasi Hero/AnimatedSwitcher, dan aksi swipe. Integrasi Firebase sekarang mencakup konfigurasi Android, Firebase Authentication email/password, form daftar/masuk, gerbang `authStateChanges`, profil email/nama, logout, pemisahan tracker lokal per UID, dan sinkronisasi tracker ke Cloud Firestore.
 
-- Nama aplikasi: PlayTrack 1002
-- Nama paket Flutter: `playtrack_1002`
-- Application ID Android: `dev.appmob.saskia.playtrack_1002`
-- Platform target: Android
-- Framework/bahasa: Flutter stable / Dart 3
-- Sumber katalog: `https://www.freetogame.com/api/games`
+Status laporan per 14 Desember 2026: aturan Firestore sudah di-deploy. flutter analyze lulus tanpa issue, tiga test unit/widget lulus, dan APK release berhasil dibangun (55,8 MB) serta diverifikasi bertanda tangan. Integration test emulator lulus: daftar, simpan/baca/hapus tracker di Firestore Emulator, logout, dan login kembali berhasil. HTTP hanya diizinkan pada manifest debug untuk Firebase Emulator; APK release tidak memuat izin cleartext. Uji proyek Firebase nyata pada perangkat dan screenshot bukti masih perlu dilengkapi.
 
-## 2. Latar belakang
+## Firebase
 
-Pemain game free-to-play sering menemukan banyak judul lintas genre dan platform, tetapi progres pribadi tersebar atau tidak tercatat. PlayTrack menggabungkan penjelajahan katalog dengan catatan pribadi agar pemain dapat mengelola daftar game, status bermain, waktu, penilaian, dan catatan di satu aplikasi.
+- Project ID: `playtrack-1002`.
+- Android package: `dev.appmob.saskia.playtrack_1002`.
+- Firebase Android App ID: `1:366615299069:android:424249de85a907777a4f94`.
+- Konfigurasi FlutterFire berada di `lib/firebase_options.dart` dan berisi identifier platform, bukan kredensial server.
+- Auth provider: Email/Password. `AuthGate` mendengarkan `FirebaseAuth.authStateChanges()`; pengguna tanpa sesi diarahkan ke `AuthPage`.
+- Koleksi: `users/{uid}/tracked_games/{gameId}`. Dokumen berisi `gameId`, `status`, `hours`, `rating`, `note`, `isFavorite`, dan `updatedAt`.
+- Security rules ada di `firestore.rules`; aturan membatasi baca/tulis ke UID pemilik dan memvalidasi bentuk data.
+- Aturan terbaru berhasil di-deploy ke project `playtrack-1002` pada 14 Desember 2026; aturan membatasi data ke UID pemilik dan menerima semua status tracker termasuk `saved`.
+- Aturan lokal Firestore menerima status `saved` bersama status progres lain; favorit tetap menjadi penanda terpisah.
 
-## 3. Tujuan dan batasan
+## Penyimpanan lokal
 
-1. Menampilkan data katalog game F2P dari API.
-2. Membantu pengguna menemukan game melalui pencarian dan filter.
-3. Menyediakan tracker lokal untuk wishlist, status, jam bermain, rating, dan catatan.
-4. Menjaga cache katalog dan tracker pada SQLite perangkat.
+SQLite file `playtrack_1002.db`, versi skema 4.
 
-Data judul dan metadata berasal dari layanan FreeToGame. Catatan, status, jam, rating, dan favorit adalah input lokal pengguna. Aplikasi tidak melakukan login, sinkronisasi akun, atau mengukur playtime otomatis.
+- `games(id, data)`: cache JSON katalog API.
+- `tracked_games(user_id, game_id, status, hours, rating, note, is_favorite)`: tracker yang dipisahkan per UID; primary key gabungan `(user_id, game_id)`.
+- Migrasi versi 1 ke 2 mempertahankan catatan lama dan mengikatnya ke akun pertama yang login pada perangkat tersebut.
+- Migrasi versi 4 memulihkan nilai status null yang mungkin dibuat oleh skema sebelumnya menjadi `saved`, tanpa mengubah jam, rating, catatan, atau favorit.
+- SharedPreferences: key pengaturan tema dan mode tampilan tercatat pada `lib/providers/settings_provider.dart`.
 
-## 4. Kebutuhan fungsional
+## Navigasi dan arsitektur
 
-| ID | Kebutuhan | Implementasi |
-|---|---|---|
-| F-01 | Melihat daftar game F2P | API service dan grid katalog |
-| F-02 | Mencari dan menyaring game | Pencarian judul/genre/publisher; filter genre/platform |
-| F-03 | Melihat detail game | Halaman detail dan tombol buka halaman game |
-| F-04 | Menambah atau mengubah tracker | Form status, jam, rating, catatan |
-| F-05 | Menandai favorit | Tombol favorit pada kartu game |
-| F-06 | Melihat library dan menyaring koleksi | Tab Library dengan filter status/favorit dan pencarian |
-| F-07 | Mempertahankan data pada perangkat | Tabel SQLite `games` dan `tracked_games` |
-| F-08 | Menangani gangguan koneksi | Loading, pesan error, coba lagi, cache katalog |
-
-## 5. Arsitektur dan aliran data
+`main.dart` menginisialisasi Firebase dan preferensi. `AuthGate` menentukan form auth atau shell utama. Lapisan service menghubungkan Firebase Auth, API, dan SQLite; repository mengelola API/SQLite/Firestore; Provider membagikan tracker; halaman menampilkan katalog, library, home, auth, dan settings.
 
 ```text
-FreeToGame API → GameApiService → GameRepository → Beranda/Katalog/Detail
-                                        ↕
-                                  SQLite cache
-
-Form tracker → TrackedGame → TrackerRepository → tabel tracked_games → Library
+Firebase Auth -> AuthGate -> (AuthPage | PlayTrack)
+                                 |
+Game API -> GameRepository -> SQLite cache -> Catalog/Detail
+SQLite per UID <-> TrackerProvider <-> Firestore users/{uid}/tracked_games
 ```
 
-`GameApiService` menangani HTTP dan parsing JSON. `GameRepository` menyediakan cache sesi dan cache SQLite saat permintaan jaringan gagal. `TrackerRepository` membaca/menulis status personal. Halaman fitur berkomunikasi melalui callback dari shell aplikasi.
+## Fitur katalog dan beranda
 
-## 6. Pemetaan API
+- Beranda menampilkan sapaan memakai nama profil Firebase, ringkasan jumlah game di library, sedang dimainkan, dan selesai.
+- Seluruh teks antarmuka dan SnackBar memakai bahasa Inggris. Status tracker meliputi `Saved`, `Want to Play`, `Playing`, `Completed`, dan `On Hold`; `Favorites` adalah penanda terpisah dan dapat aktif bersamaan dengan status apa pun.
+- Rekomendasi populer diminta dari endpoint FreeToGame dengan parameter `sort-by=popularity`; jika API tidak terjangkau, repository memakai katalog yang tersimpan lokal.
+- Kartu rekomendasi memakai sampul penuh dengan lapisan gradasi agar judul dan genre tetap terbaca.
+- Katalog menyediakan pencarian, filter genre/platform/tahun rilis, pengurutan tanggal terbaru ke terlama, dan pilihan nama A–Z.
+- Opsi tahun filter diambil dari data katalog yang tanggal rilisnya valid, lalu diurutkan dari tahun terbaru ke terlama.
+- Refresh katalog mengambil data API kembali; refresh library memuat ulang tracker lokal dan mencoba sinkronisasi Firestore.
+- Efek overscroll stretch dimatikan pada halaman utama, katalog, dan library agar layar tidak tampak memanjang saat ditarik.
+- Halaman detail game juga memakai scroll tanpa efek stretch; sampul memudar ke warna latar di bagian bawah agar judul tetap terbaca pada tema terang maupun gelap.
+- Judul ringkas pada app bar detail diperkecil, judul lengkap ditampilkan lagi pada isi halaman, dan tombol kembali diberi latar kontras di atas sampul.
 
-| JSON API | Properti model | Kegunaan |
-|---|---|---|
-| `id` | `Game.id` | Kunci penghubung katalog dan tracker |
-| `title` | `Game.title` | Judul kartu dan detail |
-| `thumbnail` | `Game.thumbnail` | Gambar kartu |
-| `short_description` | `Game.description` | Ringkasan detail |
-| `game_url` | `Game.gameUrl` | Membuka halaman game di browser |
-| `genre`, `platform` | `Game.genre`, `Game.platform` | Label dan filter katalog |
-| `publisher`, `developer` | properti metadata | Informasi detail |
-| `release_date` | `Game.releaseDate` | Informasi detail |
+## Pengujian dan bahan bukti
 
-## 7. Rancangan basis data lokal
+Hasil yang sudah dijalankan pada 14 Desember 2026: analyzer lulus, tiga test unit/widget lulus, dan integration test emulator lulus untuk daftar, simpan/baca/hapus Firestore, logout, serta login kembali. Build APK release dan verifikasi signature berhasil. Uji akun Firebase proyek nyata pada perangkat dan screenshot laporan masih perlu dilengkapi.
 
-### Tabel `games`
+Syarat histori Git dari panduan tugas adalah minimal 15 commit yang tersebar setidaknya tiga minggu. Jumlah commit lebih dari 15 sudah pernah dilaporkan, tetapi rentang minggunya masih perlu diverifikasi secara jujur.
 
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| `id` | INTEGER PRIMARY KEY | ID dari API |
-| `data` | TEXT NOT NULL | JSON metadata untuk cache katalog offline |
+## Hasil finalisasi 14 Desember 2026
 
-### Tabel `tracked_games`
+- Analyzer: lulus, tidak ada issue.
+- Unit/widget: 3 test lulus.
+- APK release: `build/app/outputs/flutter-apk/app-release.apk`, 55,8 MB; signature verification lulus menggunakan APK Signature Scheme v2.
+- Integration test emulator: lulus untuk pendaftaran, login kembali, logout, serta tulis/baca/hapus tracker di Firestore Emulator. Izin HTTP hanya ada pada manifest debug. Sinkronisasi ke proyek Firebase PlayTrack nyata tetap perlu diuji di perangkat.
+- Keystore rilis tersimpan lokal dan di-ignore Git bersama `android/key.properties`; cadangkan dengan aman dan jangan unggah ke Git.
+- Masih dibutuhkan: uji aplikasi di perangkat dengan akun proyek Firebase sebenarnya, ambil screenshot bukti untuk laporan, dan pastikan riwayat commit memenuhi sebaran minggu di panduan. Tidak ada commit yang dibuat oleh Codex.
+## Penyesuaian visual dari mockup — 14 Desember 2026
 
-| Kolom | Tipe | Keterangan |
-|---|---|---|
-| `game_id` | INTEGER PRIMARY KEY | Relasi ke `games.id` |
-| `status` | TEXT NOT NULL | `wantToPlay`, `playing`, `completed`, `paused` |
-| `hours` | REAL | Jam bermain manual |
-| `rating` | INTEGER | Rating 0–5 |
-| `note` | TEXT | Catatan pengguna |
-| `is_favorite` | INTEGER | 0 atau 1 |
+- Tema terang memakai latar abu-abu sangat muda dan kartu putih; tema gelap memakai charcoal. Tema terang tetap default, dan pemilihan tema tersimpan seperti sebelumnya.
+- Logo PlayTrack diperbarui ke simbol ubin minimal yang dikirim pengguna. Simbol yang sama dipakai pada layar aplikasi, placeholder gambar katalog, dan ikon launcher Android.
+- Navigasi bawah memakai ikon minimal dengan indikator titik pada tab terpilih, tetap menyertakan nama tab untuk aksesibilitas.
+- Beranda disusun ulang menjadi sapaan akun, kartu game yang sedang dimainkan, ringkasan library, dan daftar Trending. Sampul game tetap berasal dari data API.
+- Katalog diberi judul dan keterangan ringkas sesuai mockup; pencarian, filter genre/platform/tahun, sortir, grid/list, dan refresh tetap tersedia.
+- Settings memakai header dan pengelompokan yang lebih ringan. Status sinkron tertunda memakai warna amber dan tetap menampilkan pesan detailnya.
+- Jika gambar game gagal dimuat, placeholder memakai logo PlayTrack dan warna tema aktif.
+- Pemeriksaan setelah perubahan: `flutter analyze` bersih; `flutter build apk --debug` berhasil. Tes integrasi Firebase tidak dijalankan ulang pada perubahan visual ini.
 
-## 8. Materi praktikum yang diterapkan
 
-- **Model dan layanan HTTP:** memisahkan data game dari tampilan.
-- **List/grid dan navigasi:** katalog scrollable, navigasi tab, dan halaman detail.
-- **Gambar/asynchronous UI:** sampul jaringan, placeholder, loading, refresh, dan error state.
-- **Input widget dan form:** dropdown status, input jam, rating bintang, validasi, dan catatan.
-- **Penyimpanan/database:** SQLite dengan dua tabel, transaksi batch, primary key, dan foreign key.
-- **Gestur:** tarik layar untuk memuat ulang; gulir horizontal untuk filter.
-- **Komponen reusable:** kartu game dan artwork digunakan ulang di beberapa halaman.
-
-Referensi ResepKu digunakan untuk mengingat konsep pemisahan model/data/halaman/widget, API HTTP, grid, form, gambar, dan database. Identitas domain, desain visual, struktur fitur, skema data, serta alur tracker PlayTrack dibuat khusus untuk katalog dan progres game.
-
-## 9. Skenario pemeriksaan manual
-
-| ID | Skenario | Hasil yang diharapkan |
-|---|---|---|
-| M-01 | Buka aplikasi dengan internet tersedia | Katalog termuat; indikator hilang |
-| M-02 | Cari nama game | Kartu yang tidak cocok tidak terlihat |
-| M-03 | Pilih genre/platform | Hasil katalog mengikuti filter aktif |
-| M-04 | Buka detail game | Metadata dan tautan game tampil |
-| M-05 | Simpan progres dan buka ulang aplikasi | Status, jam, rating, catatan tetap ada |
-| M-06 | Tandai favorit lalu pilih filter Favorit | Game muncul pada hasil favorit |
-| M-07 | Putuskan internet setelah cache tersedia | Katalog sebelumnya dapat dibuka dari cache |
-| M-08 | Masukkan jam yang tidak valid | Form menampilkan validasi dan tidak tersimpan |
-
-Isi hasil eksekusi setelah dijalankan di emulator/perangkat. Jangan menyatakan skenario lulus sebelum benar-benar diperiksa.
-
-## 10. Bukti visual untuk laporan
-
-Simpan screenshot asli dari emulator/perangkat untuk layar berikut:
-
-1. Beranda dan ringkasan tracker.
-2. Katalog dengan pencarian/filter.
-3. Detail salah satu game.
-4. Form tambah/ubah progres.
-5. Library dengan beberapa status dan favorit.
-6. Tampilan error atau cache offline (opsional).
-
-Letakkan gambar di folder `screenshots/` pada direktori laporan dan beri caption berisi nomor gambar serta layar yang ditunjukkan. Screenshot belum disertakan agar laporan tidak memuat bukti simulasi.
-
-## 11. Rencana 15 commit bertahap
-
-Gunakan satu commit untuk satu tahap yang sudah dapat dijalankan/ditinjau. Judul berikut adalah urutan kerja yang disarankan, bukan klaim bahwa commit telah dibuat:
-
-1. `chore: siapkan identitas PlayTrack 1002`
-2. `feat: tambahkan tema dan shell navigasi`
-3. `feat: buat model game dan status tracker`
-4. `feat: integrasikan FreeToGame API`
-5. `feat: bangun dashboard PlayTrack`
-6. `feat: tampilkan katalog dalam grid`
-7. `feat: tambah pencarian dan filter katalog`
-8. `feat: buat halaman detail game`
-9. `feat: tambah form tracker game`
-10. `feat: simpan tracker ke SQLite`
-11. `feat: cache katalog untuk akses offline`
-12. `feat: bangun library dan filter status`
-13. `feat: poles loading error dan empty state`
-14. `docs: siapkan panduan laporan dan skenario uji`
-15. `chore: verifikasi final dan rapikan rilis`
-
-Saat ada revisi, buat commit revisi setelah perubahan siap diperiksa; jangan membuat commit kosong hanya untuk mengejar jumlah.
-
-## 12. Referensi
-
-- FreeToGame API, endpoint katalog: `https://www.freetogame.com/api/games`
-- Panduan Proyek Akhir AppMob: `Tugas_Proyek_Akhir_AppMob.pdf` (lengkapi daftar pustaka dengan format sitasi kampus dan identitas dokumen yang benar).
+- Pengecekan lembar `Logo.png`: ikon ubin pada kedua varian gelap/terang dipakai sebagai simbol vektor baru; wordmark header Home dan Login/Register memakai ejaan lowercase `playtrack`. Ikon launcher Android menggunakan simbol yang sama. Analyzer bersih dan APK debug berhasil dibangun ulang setelah pembaruan wordmark.
+- Revisi berdasarkan screenshot dashboard — 14 Desember 2026: kartu sapaan yang overflow diganti header brand ringkas dengan avatar dan sapaan; bottom navigation kini selalu menampilkan label Home/Catalog/Library/Settings dan kapsul pada tab aktif. `flutter analyze` bersih dan APK debug berhasil dibangun.
