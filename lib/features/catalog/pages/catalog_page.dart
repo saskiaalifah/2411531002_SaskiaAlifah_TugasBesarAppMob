@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../data/models/game.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../providers/tracker_provider.dart';
 import '../../../shared/widgets/game_card.dart';
+import '../../../shared/widgets/page_header_card.dart';
 import '../../../shared/widgets/playtrack_feedback.dart';
 import 'game_detail_page.dart';
 
@@ -54,13 +58,12 @@ class _CatalogPageState extends State<CatalogPage> {
 
   Future<void> _toggleFavorite(Game game, TrackedGame? entry) async {
     final adding = !(entry?.isFavorite ?? false);
-    final savedOnly =
-        entry != null &&
-        entry.status == PlayStatus.saved &&
-        entry.hours == 0 &&
-        entry.rating == 0 &&
-        entry.note.isEmpty;
-    if (!adding && savedOnly) {
+    final favoriteOnlyEntry =
+        entry?.status == PlayStatus.saved &&
+        entry?.hours == 0 &&
+        entry?.rating == 0 &&
+        (entry?.note.isEmpty ?? false);
+    if (!adding && favoriteOnlyEntry) {
       await context.read<TrackerProvider>().remove(game.id);
     } else {
       await context.read<TrackerProvider>().save(
@@ -74,7 +77,9 @@ class _CatalogPageState extends State<CatalogPage> {
         ),
       );
     }
-    if (mounted) showFavoriteFeedback(context, added: adding);
+    if (mounted) {
+      showFavoriteFeedback(context, gameTitle: game.title, added: adding);
+    }
   }
 
   @override
@@ -322,16 +327,19 @@ class _CatalogPageState extends State<CatalogPage> {
     Widget buildGame(BuildContext itemContext, int index) {
       final game = pageItems[index];
       final entry = widget.entries[game.id];
+      final heroTag = 'catalog-game-art-${game.id}';
       return GameCard(
         game: game,
         entry: entry,
         isListTile: !settings.isGrid,
+        heroTag: heroTag,
         onTap: () => Navigator.push(
           itemContext,
           MaterialPageRoute(
             builder: (_) => GameDetailPage(
               game: game,
               entry: entry,
+              heroTag: heroTag,
               onSave: widget.onSave,
               onRemove: widget.onRemove,
             ),
@@ -357,29 +365,12 @@ class _CatalogPageState extends State<CatalogPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Explore games',
-                                style: Theme.of(context).textTheme.headlineSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                '${widget.games.length} games to discover',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: colors.onSurfaceVariant),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _LayoutToggle(isGrid: settings.isGrid),
-                      ],
+                    PageHeaderCard(
+                      eyebrow: 'GAME DISCOVERY',
+                      title: 'Explore',
+                      subtitle: 'Free-to-play games',
+                      icon: Icons.explore_rounded,
+                      trailing: _LayoutToggle(isGrid: settings.isGrid),
                     ),
                     const SizedBox(height: 18),
                     Row(
@@ -396,7 +387,7 @@ class _CatalogPageState extends State<CatalogPage> {
                             },
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
-                              hintText: 'Search titles or publishers',
+                              hintText: 'Search games',
                               prefixIcon: const Icon(Icons.search_rounded),
                               suffixIcon: _search.text.isEmpty
                                   ? null
@@ -413,18 +404,23 @@ class _CatalogPageState extends State<CatalogPage> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        OutlinedButton.icon(
-                          onPressed: () => _openFilters(
-                            genres: genres,
-                            platforms: platforms,
-                            years: yearOptions,
+                        SizedBox.square(
+                          dimension: 56,
+                          child: IconButton.filledTonal(
+                            tooltip: activeFilterCount == 0
+                                ? 'Filter games'
+                                : 'Filter games ($activeFilterCount active)',
+                            onPressed: () => _openFilters(
+                              genres: genres,
+                              platforms: platforms,
+                              years: yearOptions,
+                            ),
+                            icon: Badge(
+                              isLabelVisible: activeFilterCount > 0,
+                              label: Text('$activeFilterCount'),
+                              child: const Icon(Icons.tune_rounded),
+                            ),
                           ),
-                          icon: Badge(
-                            isLabelVisible: activeFilterCount > 0,
-                            label: Text('$activeFilterCount'),
-                            child: const Icon(Icons.tune_rounded),
-                          ),
-                          label: const Text('Filter'),
                         ),
                       ],
                     ),
@@ -472,16 +468,14 @@ class _CatalogPageState extends State<CatalogPage> {
                       ),
                     ],
                     const SizedBox(height: 12),
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      alignment: WrapAlignment.spaceBetween,
-                      spacing: 12,
-                      runSpacing: 8,
+                    Row(
                       children: [
-                        Text(
-                          '${filtered.length} games found',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: colors.onSurfaceVariant),
+                        Expanded(
+                          child: Text(
+                            '${filtered.length} games',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: colors.onSurfaceVariant),
+                          ),
                         ),
                         _SortSelector(
                           value: _sort,
@@ -570,7 +564,7 @@ class _CatalogPageState extends State<CatalogPage> {
                               maxCrossAxisExtent: 260,
                               mainAxisSpacing: 14,
                               crossAxisSpacing: 14,
-                              mainAxisExtent: 272,
+                              childAspectRatio: 0.76,
                             ),
                         itemBuilder: buildGame,
                       )
@@ -608,23 +602,55 @@ class _LayoutToggle extends StatelessWidget {
   final bool isGrid;
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<bool>(
-    showSelectedIcon: false,
-    segments: const [
-      ButtonSegment(
-        value: true,
-        icon: Icon(Icons.grid_view_rounded),
-        label: Text('Grid'),
+  Widget build(BuildContext context) {
+    final settings = context.read<SettingsProvider>();
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(14),
       ),
-      ButtonSegment(
-        value: false,
-        icon: Icon(Icons.view_list_rounded),
-        label: Text('List'),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _viewButton(
+            icon: Icons.grid_view_rounded,
+            tooltip: 'Grid view',
+            selected: isGrid,
+            onPressed: () => settings.setGrid(true),
+          ),
+          const SizedBox(width: 2),
+          _viewButton(
+            icon: Icons.view_list_rounded,
+            tooltip: 'List view',
+            selected: !isGrid,
+            onPressed: () => settings.setGrid(false),
+          ),
+        ],
       ),
-    ],
-    selected: {isGrid},
-    onSelectionChanged: (selection) =>
-        context.read<SettingsProvider>().setGrid(selection.single),
+    );
+  }
+
+  Widget _viewButton({
+    required IconData icon,
+    required String tooltip,
+    required bool selected,
+    required VoidCallback onPressed,
+  }) => Tooltip(
+    message: tooltip,
+    child: Material(
+      color: selected ? AppTheme.neonPink : Colors.transparent,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(11),
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(icon, size: 18, color: AppTheme.navy),
+        ),
+      ),
+    ),
   );
 }
 
@@ -658,7 +684,14 @@ class _FilterSection extends StatelessWidget {
         children: [
           for (final value in values)
             ChoiceChip(
-              label: Text(value),
+              label: Text(
+                value,
+                style: TextStyle(
+                  color: selected == value ? Colors.white : null,
+                  fontWeight: selected == value ? FontWeight.w700 : null,
+                ),
+              ),
+              selectedColor: AppTheme.neonPink,
               selected: selected == value,
               onSelected: (_) => onSelected(value),
             ),

@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+
+import '../../../core/theme/app_theme.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/models/game.dart';
 import '../../../shared/widgets/game_artwork.dart';
+import '../../../shared/widgets/playtrack_feedback.dart';
 import '../../tracker/pages/tracker_editor.dart';
 
 /// Halaman detail menampilkan metadata API dan menghubungkannya ke tracker lokal.
@@ -13,11 +17,13 @@ class GameDetailPage extends StatefulWidget {
     required this.entry,
     required this.onSave,
     required this.onRemove,
+    this.heroTag,
   });
   final Game game;
   final TrackedGame? entry;
   final Future<void> Function(TrackedGame) onSave;
   final Future<void> Function(int) onRemove;
+  final String? heroTag;
   @override
   State<GameDetailPage> createState() => _GameDetailPageState();
 }
@@ -26,6 +32,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
   late TrackedGame? _entry = widget.entry;
 
   Future<void> _editTracker() async {
+    final isNew = _entry == null;
     final result = await showTrackerEditor(
       context,
       game: widget.game,
@@ -35,11 +42,11 @@ class _GameDetailPageState extends State<GameDetailPage> {
     await widget.onSave(result);
     if (!mounted) return;
     setState(() => _entry = result);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Progress saved.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+    showProgressFeedback(
+      context,
+      gameTitle: widget.game.title,
+      entry: result,
+      isNew: isNew,
     );
   }
 
@@ -48,8 +55,11 @@ class _GameDetailPageState extends State<GameDetailPage> {
     if (uri == null ||
         !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the game website.')),
+      showPlayTrackFeedback(
+        context,
+        message: 'Could not open ${widget.game.title}\'s game website.',
+        color: Colors.red.shade700,
+        icon: Icons.error_outline_rounded,
       );
     }
   }
@@ -98,7 +108,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
                   fit: StackFit.expand,
                   children: [
                     Hero(
-                      tag: 'game-art-${game.id}',
+                      tag: widget.heroTag ?? 'game-art-${game.id}',
                       child: GameArtwork(url: game.thumbnail),
                     ),
                     DecoratedBox(
@@ -124,15 +134,6 @@ class _GameDetailPageState extends State<GameDetailPage> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  Text(
-                    game.title,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontSize: 20,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -189,18 +190,26 @@ class _GameDetailPageState extends State<GameDetailPage> {
                   if (_entry != null)
                     TextButton.icon(
                       onPressed: () async {
+                        final confirmed = await confirmLibraryRemoval(
+                          context,
+                          gameTitle: game.title,
+                        );
+                        if (!confirmed || !context.mounted) return;
                         await widget.onRemove(game.id);
-                        if (!mounted) return;
+                        if (!context.mounted) return;
                         setState(() => _entry = null);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Game removed from your Library.'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
+                        showPlayTrackFeedback(
+                          context,
+                          message: '${game.title} removed from your Library.',
+                          color: Colors.red.shade700,
+                          icon: Icons.delete_outline_rounded,
                         );
                       },
                       icon: const Icon(Icons.delete_outline_rounded),
                       label: const Text('Remove from Library'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.red.shade700,
+                      ),
                     ),
                 ]),
               ),
@@ -235,12 +244,12 @@ class _Tag extends StatelessWidget {
       style: TextStyle(
         fontSize: 12,
         color: highlighted
-            ? Theme.of(context).colorScheme.primary
+            ? AppTheme.navy
             : Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
     backgroundColor: highlighted
-        ? Theme.of(context).colorScheme.secondaryContainer
+        ? AppTheme.neonPink
         : Theme.of(context).colorScheme.surfaceContainerHighest,
     side: BorderSide.none,
     visualDensity: VisualDensity.compact,

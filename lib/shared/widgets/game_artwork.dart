@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// Gambar sampul dengan placeholder konsisten saat jaringan atau URL bermasalah.
 class GameArtwork extends StatelessWidget {
@@ -11,22 +12,25 @@ class GameArtwork extends StatelessWidget {
     url,
     fit: fit,
     errorBuilder: (context, error, stackTrace) => Container(
-      color: const Color(0xFF283025),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       alignment: Alignment.center,
-      child: const Icon(
-        Icons.sports_esports_rounded,
-        size: 36,
-        color: Colors.white54,
+      child: SvgPicture.asset(
+        'assets/images/playtrack_logo.svg',
+        width: 52,
+        height: 52,
       ),
     ),
     loadingBuilder: (context, child, progress) => progress == null
         ? child
         : Container(
-            color: const Color(0xFF20271D),
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             alignment: Alignment.center,
-            child: const SizedBox.square(
+            child: SizedBox.square(
               dimension: 22,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
           ),
   );
